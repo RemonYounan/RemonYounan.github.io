@@ -53,8 +53,6 @@
   }
   var ARROW =
     '<svg class="arrow" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-  var CHEVRON =
-    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   var CHECK =
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
   var WHATSAPP_ICON =
@@ -322,6 +320,7 @@
     var links = $("[data-footer-links]");
     if (links) {
       var social = [
+        ["CV", C.resumeUrl],
         ["GitHub", C.github],
         ["LinkedIn", C.linkedin],
         ["WhatsApp", has(C.whatsapp) ? "https://wa.me/" + C.whatsapp : ""],
@@ -334,7 +333,7 @@
         any = true;
         var a = el("a", null, esc(s[0]));
         a.href = s[1];
-        if (s[1].indexOf("http") === 0) {
+        if (s[1].indexOf("http") === 0 || s[1].slice(-4).toLowerCase() === ".pdf") {
           a.target = "_blank";
           a.rel = "noopener";
         }
@@ -446,10 +445,20 @@
     if (primary && has(C.email))
       primary.setAttribute("href", "mailto:" + C.email);
 
+    var resumeBtn = $("[data-hero-resume]");
+    if (resumeBtn) {
+      if (has(C.resumeUrl)) resumeBtn.setAttribute("href", C.resumeUrl);
+      else resumeBtn.remove();
+    }
+
     var note = $("[data-hero-note]");
     if (note) {
+      var noteText = has(C.hiringBanner)
+        ? esc(C.hiringBanner)
+        : "I reply within 24 hours";
       note.innerHTML =
-        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> I reply within 24 hours';
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> ' +
+        noteText;
     }
 
     // hero wall = drifting collage of screenshots from every project
@@ -552,61 +561,32 @@
       }
     }
 
-    // featured work (one featured card + a 2x2 grid on the landing page)
-    var HOME_WORK = 5;
-    var work = $("[data-work]");
-    if (work) {
-      projects.slice(0, HOME_WORK).forEach(function (p, i) {
-        work.appendChild(projectCard(p, i === 0));
+    // Selected work: horizontal draggable + snap-scrolling slider showing
+    // multiple real apps at once (with the next card peeking on the right),
+    // paired with a dedicated dark-obsidian "In development" studio band below
+    // so visitors see both shipped depth and active work immediately.
+    var workRail = $("[data-work]");
+    if (workRail) {
+      // The rail opens on the first project, centred, and loops, so the cards
+      // on its left are the end of the list. Seat the first five (the
+      // featured set) around the opening card: 1 2 3 on the right, 4 5 on
+      // the left, the rest behind them.
+      var ring =
+        projects.length > 5
+          ? projects.slice(0, 3).concat(projects.slice(5), projects.slice(3, 5))
+          : projects;
+      ring.forEach(function (p, i) {
+        var card = projectCard(p, false, { rail: true, lead: i === 0 });
+        card.classList.remove("reveal");
+        workRail.appendChild(card);
       });
+      initWorkRail(workRail, projects.length);
     }
 
-    // The section-head link is easy to scroll past, so the rest of the work is
-    // also offered as a highlighted band at the end of the grid - in the
-    // reading path, with the covers of what is behind it as the proof there is
-    // more. No counts: the names carry it, and they never go stale.
-    var more = $("[data-work-more]");
-    if (more) {
-      var rest = projects.slice(HOME_WORK);
-      if (!rest.length) more.remove();
-      else {
-        more.hidden = false;
-        more.setAttribute("aria-label", "Browse every project");
-        more.innerHTML =
-          '<span class="work-more__thumbs" aria-hidden="true">' +
-          rest
-            .slice(0, 4)
-            .map(function (p) {
-              var img = firstImage(p);
-              return img
-                ? '<span class="work-more__thumb"><img src="' +
-                    esc(imgSrc(img, IMG_WIDTHS[0])) +
-                    '" alt="" loading="lazy" decoding="async" /></span>'
-                : '<span class="work-more__thumb work-more__thumb--glyph">' +
-                    esc(initials(p.name)) +
-                    "</span>";
-            })
-            .join("") +
-          "</span>" +
-          '<span class="work-more__text">' +
-          '<span class="work-more__kicker">More work</span>' +
-          '<strong class="work-more__title">Every app, with the story behind it.</strong>' +
-          '<span class="work-more__sub">' +
-          esc(
-            rest
-              .slice(0, 3)
-              .map(function (p) {
-                return shortName(p.name);
-              })
-              .join(" · "),
-          ) +
-          (rest.length > 3 ? " and more" : "") +
-          "</span>" +
-          "</span>" +
-          '<span class="work-more__cta">Browse all projects' +
-          ARROW +
-          "</span>";
-      }
+    var soonSlot = $("[data-work-soon]");
+    if (soonSlot) {
+      if (C.upcoming) soonSlot.appendChild(soonCard(C.upcoming));
+      else soonSlot.remove();
     }
 
     // experience
@@ -619,8 +599,8 @@
         var xs = $("[data-experience-section]");
         if (xs) xs.remove();
       } else {
-        groupExperience(C.experience).forEach(function (g, i) {
-          roster.appendChild(stintEntry(g, i === 0));
+        groupExperience(C.experience).forEach(function (g) {
+          roster.appendChild(stintEntry(g));
         });
       }
     }
@@ -772,7 +752,7 @@
 
      Anything that isn't a project image (an absolute URL, say) passes through
      untouched, and imgSrcset returns "" so the caller omits the attribute. */
-  var IMG_WIDTHS = [800, 1600];
+  var IMG_WIDTHS = [480, 800, 1600];
   function imgSrc(src, width) {
     var m = String(src).match(/^assets\/projects\/(.+)\.(png|jpe?g|webp)$/i);
     return m ? encodeURI("assets/img/" + m[1] + "-" + width + ".webp") : src;
@@ -923,8 +903,9 @@
       FRICTION = 3.4, // per second — how fast a throw bleeds off
       MAX_FLING = 2600; // px/s cap so a hard throw stays readable
 
-    // The drift ignores prefers-reduced-motion on purpose: it is slow, and a
-    // still wall reads as broken. Keyboard focus still pauses it (drifting()).
+    // Reduced motion stops the drift; the wall can still be dragged.
+    // Keyboard focus also pauses it (drifting()).
+    var reduce = reducedMotion();
     var fine =
       !window.matchMedia || window.matchMedia("(pointer: fine)").matches;
 
@@ -958,6 +939,7 @@
       // but a *mouse* press focuses the link it lands on, so plain
       // :focus-within would leave the wall frozen after every drag until the
       // reader clicked elsewhere. :focus-visible is the keyboard-only half.
+      if (reduce) return false;
       var f = document.activeElement;
       if (!f || f === document.body || !wall.contains(f)) return true;
       try {
@@ -1114,9 +1096,9 @@
       img.alt = "";
       img.decoding = "async";
       // The wall sits in the hero, above the fold, so these stay eager. Tiles
-      // are small and the row is duplicated for the marquee, so the 800 tier is
-      // the only one worth offering here.
-      img.src = imgSrc(it.src, IMG_WIDTHS[0]);
+      // are at most ~212px wide and the row is duplicated for the marquee, so
+      // one source is enough: the 800 tier stays sharp up to 3x screens.
+      img.src = imgSrc(it.src, 800);
       a.appendChild(img);
       if (it.labeled) {
         var metric = has(it.metric) ? it.metric : "";
@@ -1196,53 +1178,71 @@
     return first.from && last.to ? first.from + " - " + last.to : "";
   }
 
-  /* One employer, with every role held inside it. A plain <details>: it opens
-     and closes on click only, each one independent of the others, and it needs
-     no JS of its own to do it - the keyboard and screen-reader behaviour comes
-     with the element. */
-  function stintEntry(g, first) {
-    var d = el("details", "stint reveal");
-    if (first) d.open = true; // the section is never a bare list of names
+  /* One employer, with every role held inside it. Always open: with one role
+     per employer a disclosure only hid the text behind a click. The employer's
+     span stands for the role's dates, so a role prints its own period only
+     when the employer has more than one. */
+  function stintEntry(g) {
+    var d = el("article", "stint reveal");
+    var many = g.roles.length > 1;
     d.innerHTML =
-      '<summary class="stint__head">' +
+      '<div class="stint__head">' +
       '<h3 class="stint__name">' +
       esc(g.company) +
       "</h3>" +
-      '<span class="stint__roles">' +
-      g.roles
-        .map(function (r) {
-          return '<span class="stint__chip">' + esc(r.role) + "</span>";
-        })
-        .join("") +
-      "</span>" +
       '<span class="stint__span">' +
       esc(dashes(g.span)) +
       "</span>" +
-      '<span class="stint__mark" aria-hidden="true">' +
-      CHEVRON +
-      "</span>" +
-      "</summary>" +
+      "</div>" +
       '<div class="stint__body">' +
-      g.roles.map(stintRole).join("") +
+      g.roles
+        .map(function (r) {
+          return stintRole(r, many);
+        })
+        .join("") +
       "</div>";
     return d;
   }
 
-  function stintRole(r) {
+  function stintRole(r, withPeriod) {
+    var points = [].concat(r.text || []);
+    var work = (r.projects || [])
+      .map(function (slug) {
+        return (C.projects || []).filter(function (p) {
+          return p.slug === slug;
+        })[0];
+      })
+      .filter(Boolean);
     return (
-      '<article class="stint__role">' +
-      '<div class="stint__meta">' +
+      '<div class="stint__role">' +
       '<h4 class="stint__title">' +
       esc(r.role) +
+      (withPeriod ? ' <span class="stint__period">' + esc(dashes(r.period)) + "</span>" : "") +
       "</h4>" +
-      '<span class="stint__period">' +
-      esc(dashes(r.period)) +
-      "</span>" +
-      "</div>" +
-      '<p class="stint__text">' +
-      esc(r.text || "") +
-      "</p>" +
-      "</article>"
+      '<ul class="stint__points">' +
+      points
+        .map(function (t) {
+          return "<li>" + esc(t) + "</li>";
+        })
+        .join("") +
+      "</ul>" +
+      (work.length
+        ? '<div class="stint__work">' +
+          work
+            .map(function (p) {
+              // "Seen: A Safe Space to Talk" reads as "Seen" in a chip.
+              return (
+                '<a class="tech-tag stint__link" href="project.html?p=' +
+                encodeURIComponent(p.slug) +
+                '">' +
+                esc(String(p.name).split(":")[0]) +
+                "</a>"
+              );
+            })
+            .join("") +
+          "</div>"
+        : "") +
+      "</div>"
     );
   }
 
@@ -1250,25 +1250,32 @@
      Card is an <article> (not an anchor) so it can host real external links.
      A stretched title link makes the whole card open the case study, while the
      live-links row sits above it (z-index) and stays independently clickable. */
-  function projectCard(p, featured) {
+  function projectCard(p, featured, opts) {
+    opts = opts || {};
+    var isRail = !!opts.rail;
     var art = el(
       "article",
-      "project-card reveal" + (featured ? " project-card--featured" : ""),
+      "project-card reveal" +
+        (featured ? " project-card--featured" : "") +
+        (isRail ? " project-card--rail" : "") +
+        (opts.lead ? " project-card--lead" : ""),
     );
 
     var img = firstImage(p);
     var media = el("div", "project-card__media");
     if (img) {
-      // Cards sit in a two-column grid (one column under 720px), so a card is
-      // roughly half the container above that breakpoint and full width below.
       media.innerHTML =
         '<img src="' +
         esc(imgSrc(img, 800)) +
         '" srcset="' +
         esc(imgSrcset(img)) +
-        '" sizes="(max-width: 720px) 92vw, 46vw" alt="' +
+        '" sizes="' +
+        (isRail ? "(max-width: 767px) 76vw, min(40vw, 500px)" : "(max-width: 720px) 86vw, 440px") +
+        '" alt="' +
         esc(p.name) +
-        '" loading="lazy" decoding="async" />';
+        '" loading="' +
+        (opts.lead ? "eager" : "lazy") +
+        '" decoding="async" />';
     } else {
       media.classList.add("cover-fallback");
       media.innerHTML =
@@ -1315,6 +1322,20 @@
         esc(p.description || "") +
         "</p>" +
         tagRow(p.tech, 4) +
+        foot;
+    } else if (isRail) {
+      body.innerHTML =
+        '<div class="project-card__meta"><span>' +
+        esc(p.tagline || "") +
+        "</span></div>" +
+        '<div class="project-card__title-row">' +
+        titleLink +
+        cardMetrics(p) +
+        "</div>" +
+        '<p class="project-card__desc">' +
+        esc(p.description || "") +
+        "</p>" +
+        tagRow(p.tech, 3) +
         foot;
     } else {
       body.innerHTML =
@@ -1420,6 +1441,409 @@
     (C.projects || []).forEach(function (p) {
       grid.appendChild(projectCard(p, false));
     });
+    if (C.upcoming) grid.appendChild(soonCard(C.upcoming));
+  }
+
+  /* "In development" studio band — dark obsidian editorial card with a live
+     status indicator and minimal build spec sheet. No wireframe cartoons or
+     fake progress bars; sits below the home slider and at the end of projects.html. */
+  function soonCard(u) {
+    var art = el("article", "soon-card");
+    var stage = esc(u.stage || "Active build");
+    var platforms = esc(u.platforms || "iOS & Android");
+    var release = esc(u.release || "Pre-release");
+    art.innerHTML =
+      '<div class="soon-card__copy">' +
+      '<span class="soon-card__status"><span class="soon-card__dot" aria-hidden="true"></span>' +
+      esc(u.label || "In development") +
+      "</span>" +
+      '<h3 class="soon-card__title">' +
+      esc(u.title || "") +
+      "</h3>" +
+      '<p class="soon-card__desc">' +
+      esc(u.text || "") +
+      "</p>" +
+      "</div>" +
+      '<dl class="soon-card__spec" aria-label="Build status">' +
+      '<div class="soon-card__row"><dt>Stage</dt><dd class="soon-card__val--live">' +
+      stage +
+      "</dd></div>" +
+      '<div class="soon-card__row"><dt>Targets</dt><dd>' +
+      platforms +
+      "</dd></div>" +
+      '<div class="soon-card__row"><dt>Release</dt><dd>' +
+      release +
+      "</dd></div>" +
+      "</dl>";
+    return art;
+  }
+
+  /* ---------- home work slider ----------
+     A looping ring of project cards with its own physics, no native scroll.
+     The rail holds a position x (px). Every card is placed by transform at
+     its distance from x, wrapped around the ring, so it loops with no clones
+     and no jump. Input:
+       - drag (mouse, touch, pen): the row follows the hand 1:1; on release
+         it keeps the hand's speed and a critically damped spring carries it
+         to the card it was heading for. Vertical swipes still scroll the page.
+       - horizontal wheel / trackpad: moves the row directly, settles by
+         spring when the gesture stops.
+       - prev/next, arrow keys, a click on a side card, Tab onto a card.
+     Covers are never shifted or zoomed: several carry the app name near
+     their left edge, and any parallax crop would cut it.
+     One rAF loop paints depth, lean, tilt and sheen, and stops when
+     everything is at rest. */
+  function initWorkRail(rail, total) {
+    var controls = $("[data-work-controls]");
+    var prev = $("[data-work-prev]");
+    var next = $("[data-work-next]");
+    var live = !reducedMotion();
+    var cards = $all(".project-card", rail);
+    if (!cards.length) return;
+    function clamp(v, lo, hi) {
+      return v < lo ? lo : v > hi ? hi : v;
+    }
+
+    var step = 1, ringLen = 1;
+    var glares = [];
+    function adopt(c) {
+      var g = c.querySelector(".project-card__glare");
+      if (!g) {
+        g = el("span", "project-card__glare");
+        g.setAttribute("aria-hidden", "true");
+        c.appendChild(g);
+      }
+      glares.push(g);
+    }
+    cards.forEach(adopt);
+    function measure() {
+      var gap = parseFloat(getComputedStyle(rail).getPropertyValue("--gap")) || 0;
+      step = cards[0].offsetWidth + gap;
+      // A short ring would show its own wrap on a wide screen; pad it with
+      // copies (hidden from assistive tech and the tab order) until it is
+      // wider than the screen plus a card either side.
+      while (total > 1 && cards.length * step < rail.clientWidth + 3 * step) {
+        cards.slice(0, total).forEach(function (c) {
+          var copy = c.cloneNode(true);
+          copy.setAttribute("aria-hidden", "true");
+          $all("a, button", copy).forEach(function (f) { f.tabIndex = -1; });
+          rail.appendChild(copy);
+          cards.push(copy);
+          adopt(copy);
+        });
+      }
+      ringLen = cards.length * step;
+    }
+    measure();
+
+    // Signed distance of card i from the centre, in px, wrapped round the ring.
+    function rel(i, x) {
+      if (total < 2) return i * step - x;
+      var r = (((i * step - x) % ringLen) + ringLen) % ringLen;
+      return r > ringLen / 2 ? r - ringLen : r;
+    }
+
+    /* ----- physics ----- */
+    var x = 0; // ring position, px; card k is centred at x = k * step
+    var vel = 0; // px per ms
+    var spring = null; // { to, x0, v0, B, t0 }
+    var OMEGA = 0.009; // spring rate per ms: settles in ~0.75s, no overshoot
+    var targetK = 0;
+
+    function springTo(to, v0) {
+      if (!live) {
+        x = to;
+        vel = 0;
+        spring = null;
+        return kick();
+      }
+      var x0 = x - to;
+      spring = { to: to, x0: x0, v0: v0, B: v0 + OMEGA * x0, t0: performance.now() };
+      kick();
+    }
+    function goTo(k, v0) {
+      targetK = k;
+      springTo(k * step, v0 == null ? vel : v0);
+    }
+    function nearestK(px) {
+      return Math.round(px / step);
+    }
+    function stepBy(dir) {
+      goTo((spring ? targetK : nearestK(x)) + dir);
+    }
+
+    /* ----- paint loop ----- */
+    var m = {
+      raf: 0, lastT: 0, lastX: 0, lean: 0,
+      intro: 1, introT0: 0,
+      tiltCard: -1, tx: 0, ty: 0, rx: 0, ry: 0, gx: 50, gy: 30,
+    };
+    var INTRO_MS = 1150;
+
+    function paint(now) {
+      var dt = m.lastT ? clamp((now - m.lastT) / 16.67, 0.25, 4) : 1;
+      m.lastT = now;
+
+      if (spring) {
+        var t = now - spring.t0;
+        var e = Math.exp(-OMEGA * t);
+        var dx = (spring.x0 + spring.B * t) * e;
+        vel = (spring.v0 - OMEGA * spring.B * t) * e;
+        x = spring.to + dx;
+        if (Math.abs(dx) < 0.3 && Math.abs(vel) < 0.005) {
+          x = spring.to;
+          vel = 0;
+          spring = null;
+        }
+      }
+      var v = (x - m.lastX) / dt; // px per 60Hz frame
+      m.lastX = x;
+
+      if (live) {
+        m.lean += (clamp(v * 0.32, -14, 14) - m.lean) * (1 - Math.pow(0.86, dt));
+        var k = 1 - Math.pow(0.9, dt);
+        m.rx += (m.tx - m.rx) * k;
+        m.ry += (m.ty - m.ry) * k;
+        // introT0 stays 0 until the rail is on screen; until then the row
+        // waits off to the right instead of playing the entrance unseen.
+        if (m.intro < 1 && m.introT0) m.intro = clamp((now - m.introT0) / INTRO_MS, 0, 1);
+      }
+      var ip = 1 - Math.pow(1 - m.intro, 4);
+      var depth = rail.clientWidth < 600 ? 0.4 : 1;
+      var sheen = clamp((Math.abs(m.rx) + Math.abs(m.ry)) / 5, 0, 1);
+      var half = rail.clientWidth / 2 + step;
+
+      for (var i = 0; i < cards.length; i++) {
+        var c = cards[i];
+        var px = rel(i, x);
+        var off = px / step;
+        var a = Math.abs(off);
+        var f = Math.max(0, 1 - a);
+        c.classList.toggle("is-centre", a < 0.5);
+        var far = Math.abs(px) > half;
+        c.style.visibility = far ? "hidden" : "";
+        c.style.zIndex = String(100 - Math.round(a * 10));
+        var scale = 1 - 0.1 * depth * (1 - f);
+        var op = 0.5 + 0.5 * f;
+        if (!live) {
+          c.style.transform = "translate3d(" + px.toFixed(2) + "px,0,0) scale(" + scale.toFixed(4) + ")";
+          c.style.opacity = op.toFixed(3);
+          continue;
+        }
+        if (far) {
+          c.style.transform = "translate3d(" + px.toFixed(1) + "px,0,0)";
+          continue;
+        }
+        var turn = clamp(off, -1.4, 1.4) * -8 * depth;
+        var z = -Math.min(a, 2) * 60 * depth;
+        var introX = (1 - ip) * (360 + Math.max(0, off + 2) * 180);
+        var tilting = i === m.tiltCard;
+        c.style.transform =
+          "perspective(1400px) translate3d(" + (px + introX).toFixed(2) + "px,0," + z.toFixed(1) + "px)" +
+          " rotateY(" + (turn - m.lean + (tilting ? m.ry : 0)).toFixed(3) + "deg)" +
+          " rotateX(" + (tilting ? m.rx : 0).toFixed(3) + "deg)" +
+          " scale(" + scale.toFixed(4) + ")";
+        c.style.opacity = (op * clamp(ip * 1.6, 0, 1)).toFixed(3);
+        glares[i].style.opacity = tilting ? sheen.toFixed(3) : "0";
+        if (tilting) {
+          glares[i].style.setProperty("--gx", m.gx.toFixed(1) + "%");
+          glares[i].style.setProperty("--gy", m.gy.toFixed(1) + "%");
+        }
+      }
+
+      var moving =
+        spring || drag.on || wheel.on || Math.abs(v) > 0.02 ||
+        (live && (Math.abs(m.lean) > 0.02 || Math.abs(m.tx - m.rx) > 0.01 ||
+          Math.abs(m.ty - m.ry) > 0.01 || (m.intro < 1 && m.introT0)));
+      m.raf = moving ? requestAnimationFrame(paint) : 0;
+      if (!m.raf) m.lastT = 0;
+    }
+    function kick() {
+      if (!m.raf) m.raf = requestAnimationFrame(paint);
+    }
+
+    /* ----- drag: mouse, touch and pen ----- */
+    var drag = { on: false, id: null, sx: 0, sy: 0, x0: 0, moved: false, axis: null, samples: [] };
+    rail.addEventListener("pointerdown", function (e) {
+      if (total < 2 || (e.pointerType === "mouse" && e.button !== 0)) return;
+      if (e.target.closest(".project-card__ext")) return;
+      drag.on = true;
+      drag.id = e.pointerId;
+      drag.sx = e.clientX;
+      drag.sy = e.clientY;
+      drag.x0 = x;
+      drag.moved = false;
+      drag.axis = null;
+      drag.samples = [[e.timeStamp, e.clientX]];
+      spring = null; // catch the row mid-glide
+      kick();
+    });
+    rail.addEventListener("pointermove", function (e) {
+      if (!drag.on || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.sx;
+      var dy = e.clientY - drag.sy;
+      if (!drag.axis) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+        if (drag.axis === "y") {
+          // A vertical swipe is the page's; let go and settle.
+          drag.on = false;
+          return goTo(nearestK(x), 0);
+        }
+        drag.moved = true;
+        rail.classList.add("is-dragging");
+        try { rail.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      x = drag.x0 - dx;
+      drag.samples.push([e.timeStamp, e.clientX]);
+      if (drag.samples.length > 10) drag.samples.shift();
+      kick();
+    });
+    function release(e) {
+      if (!drag.on || (e && e.pointerId !== drag.id)) return;
+      drag.on = false;
+      rail.classList.remove("is-dragging");
+      if (!drag.moved) {
+        // A tap that caught the row mid-glide: finish the glide. If a glide
+        // is already running (focusin on a side card started one), leave it.
+        if (!spring && Math.abs(x - nearestK(x) * step) > 0.5) goTo(nearestK(x), vel);
+        return;
+      }
+      // Hand speed over the last 100ms before letting go; a pause first
+      // counts as zero, so a slow half drag settles gently from rest.
+      var now = e ? e.timeStamp : performance.now();
+      var recent = drag.samples.filter(function (p) { return now - p[0] <= 100; });
+      var v = 0;
+      if (recent.length > 1) {
+        var a = recent[0], b = recent[recent.length - 1];
+        if (b[0] > a[0]) v = -(b[1] - a[1]) / (b[0] - a[0]);
+      }
+      v = clamp(v, -5, 5);
+      // Where the throw would coast to, at most two cards on.
+      var land = clamp(x + v * 150, x - 2.2 * step, x + 2.2 * step);
+      goTo(nearestK(land), v);
+      setTimeout(function () { drag.moved = false; }, 0);
+    }
+    rail.addEventListener("pointerup", release);
+    rail.addEventListener("pointercancel", release);
+    rail.addEventListener("lostpointercapture", release);
+    rail.addEventListener("dragstart", function (e) { e.preventDefault(); });
+
+    /* ----- wheel / trackpad (horizontal only) ----- */
+    var wheel = { on: false, timer: 0, v: 0, t: 0 };
+    rail.addEventListener(
+      "wheel",
+      function (e) {
+        var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+        if (!d || total < 2) return;
+        e.preventDefault();
+        if (e.deltaMode === 1) d *= 32;
+        spring = null;
+        var now = performance.now();
+        if (wheel.t && now - wheel.t < 100) wheel.v = d / Math.max(8, now - wheel.t);
+        wheel.t = now;
+        wheel.on = true;
+        x += d;
+        kick();
+        clearTimeout(wheel.timer);
+        wheel.timer = setTimeout(function () {
+          wheel.on = false;
+          wheel.t = 0;
+          goTo(nearestK(x + clamp(wheel.v, -3, 3) * 120), clamp(wheel.v, -3, 3) * 0.5);
+          wheel.v = 0;
+        }, 90);
+      },
+      { passive: false },
+    );
+
+    /* ----- buttons, keys, clicks, focus ----- */
+    if (controls) controls.hidden = total < 2;
+    rail.classList.toggle("is-draggable", total > 1);
+    if (prev) prev.addEventListener("click", function () { stepBy(-1); });
+    if (next) next.addEventListener("click", function () { stepBy(1); });
+    rail.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight") { e.preventDefault(); stepBy(1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); stepBy(-1); }
+    });
+    function bringToCentre(c) {
+      var i = cards.indexOf(c);
+      if (i >= 0) goTo(nearestK(x) + Math.round(rel(i, x) / step));
+    }
+    rail.addEventListener(
+      "click",
+      function (e) {
+        if (drag.moved) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        // A pointer click on a side card brings it to the centre instead of
+        // opening it; keyboard activation (detail 0) still opens.
+        var c = e.target.closest(".project-card");
+        if (c && e.detail > 0 && !c.classList.contains("is-centre")) {
+          e.preventDefault();
+          e.stopPropagation();
+          bringToCentre(c);
+        }
+      },
+      true,
+    );
+    rail.addEventListener("focusin", function (e) {
+      var c = e.target.closest(".project-card");
+      if (c && !c.classList.contains("is-centre")) bringToCentre(c);
+    });
+
+    /* ----- cursor tilt and sheen, centre card, mouse only ----- */
+    if (live) {
+      rail.addEventListener("pointermove", function (e) {
+        if (e.pointerType !== "mouse" || drag.on) return;
+        var c = e.target.closest(".project-card");
+        var i = c ? cards.indexOf(c) : -1;
+        if (i < 0 || !c.classList.contains("is-centre")) {
+          m.tx = m.ty = 0;
+        } else {
+          var r = c.getBoundingClientRect();
+          var px = clamp((e.clientX - r.left) / r.width, 0, 1);
+          var py = clamp((e.clientY - r.top) / r.height, 0, 1);
+          if (m.tiltCard !== i) m.rx = m.ry = 0;
+          m.tiltCard = i;
+          m.ty = (px - 0.5) * 9;
+          m.tx = (0.5 - py) * 7;
+          m.gx = px * 100;
+          m.gy = py * 100;
+        }
+        kick();
+      });
+      rail.addEventListener("pointerleave", function () {
+        m.tx = m.ty = 0;
+        kick();
+      });
+
+      // Entrance: the row sweeps in from the right the first time the rail
+      // is on screen. Time based, so a background tab simply lands finished.
+      if ("IntersectionObserver" in window) {
+        m.intro = 0;
+        var io = new IntersectionObserver(
+          function (entries) {
+            if (!entries[0].isIntersecting) return;
+            io.disconnect();
+            m.introT0 = performance.now();
+            kick();
+          },
+          { threshold: 0.2 },
+        );
+        io.observe(rail);
+      }
+    }
+
+    window.addEventListener("resize", function () {
+      var k = x / step;
+      measure();
+      x = k * step;
+      if (spring) goTo(targetK);
+      kick();
+    });
+    kick();
   }
 
   /* ---------- case-study traction row ----------
@@ -1491,7 +1915,7 @@
      that reads "Pay in the basket" — was cut off the right edge on every
      phone. Below the stack breakpoint the asset runs at its own shape. */
   var SHOT_AR_MIN = 0.72;
-  var SHOT_AR_MAX = 1.3;
+  var SHOT_AR_MAX = 1.62;
   var SHOT_AR_MAX_STACKED = 2.1;
 
   function fitShot(scope) {
@@ -1543,14 +1967,17 @@
      overflow, where a lazy <img> never intersects the viewport and so decodes
      late — after Swiper has already measured the slides. */
   function shotHtml(src, name, mode, eager) {
-    // A shot is locked to --shot-w, which clamps at 248px; the sizes hint keeps
-    // the browser on the 800 tier rather than pulling the lightbox-grade one.
+    // A shot is locked to --shot-w (at most 290px). The sizes hint lets the
+    // browser pick the tier closest to that: Swiper moves the track on the
+    // GPU, and the compositor scales layers bilinearly, so a source more than
+    // ~2x the drawn size aliases into jaggies on small UI text. The lightbox
+    // still opens the 1600 tier.
     var img =
       '<img src="' +
       esc(imgSrc(src, 800)) +
       '" srcset="' +
       esc(imgSrcset(src)) +
-      '" sizes="248px" alt="' +
+      '" sizes="(max-width: 767px) 54vw, 290px" alt="' +
       esc(name) +
       ' screenshot" decoding="async" ' +
       (eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') +

@@ -159,6 +159,7 @@
                 </svg>
               </a>
               <a class="btn btn--ghost" href="#work">See the work</a>
+              <a class="btn btn--ghost" data-hero-resume target="_blank" rel="noopener">Download CV</a>
             </div>
             <p class="hero__note" data-hero-note></p>
           </div>
@@ -190,25 +191,37 @@
               <span class="eyebrow">Selected work</span>
               <h2>Real apps, in real stores.</h2>
             </div>
-            <a class="btn btn--ghost btn--sm" href="projects.html">
-              All projects
-              <svg
-                class="arrow"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </a>
+            <div class="work-head__actions">
+              <div class="work-controls" data-work-controls hidden>
+                <button class="work-nav__btn" type="button" data-work-prev aria-label="Previous projects">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+                </button>
+                <button class="work-nav__btn" type="button" data-work-next aria-label="Next projects">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+                </button>
+              </div>
+              <a class="btn btn--ghost btn--sm" href="projects.html">
+                All projects
+                <svg
+                  class="arrow"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </a>
+            </div>
           </div>
-          <div class="work-grid" data-work></div>
-          <a class="work-more reveal" href="projects.html" data-work-more hidden></a>
+        </div>
+        <div class="work-rail" data-work tabindex="0" role="region" aria-label="Shipped projects"></div>
+        <div class="container">
+          <div class="work-soon-slot" data-work-soon></div>
         </div>
       </section>
 
@@ -219,7 +232,7 @@
             <span class="eyebrow">Experience</span>
             <h2>Where I've been building.</h2>
             <p class="lede">
-              4+ years shipping production mobile platforms from independent consulting to full-time engineering.
+              4+ years shipping production mobile apps, from freelance work on Upwork to full-time engineering.
             </p>
           </div>
           <div class="roster" data-experience></div>
