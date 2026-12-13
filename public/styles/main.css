@@ -1440,9 +1440,6 @@ html[data-theme="dark"] .project-card__glare {
 @media (max-width: 820px) {
   .soon-card { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .soon-card__dot { animation: none; }
-}
 
 /* ---------- Project detail ---------- */
 .back-link {
@@ -2049,16 +2046,6 @@ html.js .reveal.in {
   transition: opacity .55s var(--ease), transform .55s var(--ease);
 }
 
-/* ---------- Reduced motion ---------- */
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  html.js .reveal { opacity: 1; transform: none; transition: none; }
-  .chip__dot { animation: none; }
-  .app-wall__hint { transition: none; }
-  .marquee__track { animation: none; }
-  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
-}
-
 /* ---------- Responsive ---------- */
 @media (max-width: 1023px) {
   .projects-grid { grid-template-columns: repeat(2, 1fr); }
@@ -2133,9 +2120,4 @@ html.js .reveal.in {
   .carousel { --shot-w: min(240px, 54vw); --gap: 16px; }
   .carousel__frame { width: min(100% - 32px, calc(var(--track) + 2 * var(--lane))); }
   .carousel__arrow { width: 42px; height: 42px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .carousel__open:hover { transform: none; }
-  .carousel__arrow { transition: none; }
 }

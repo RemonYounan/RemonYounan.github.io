@@ -123,10 +123,8 @@
       if (next) next.disabled = x >= max - 4;
     }
 
-    var calm =
-      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function nudge(dir) {
-      rail.scrollBy({ left: dir * step(), behavior: calm ? "auto" : "smooth" });
+      rail.scrollBy({ left: dir * step(), behavior: "smooth" });
     }
 
     if (prev) prev.addEventListener("click", function () { nudge(-1); });
@@ -410,11 +408,6 @@
     var suffixHtml = suffix
       ? '<span class="suffix">' + esc(suffix) + "</span>"
       : "";
-    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      node.innerHTML = fmt(target) + suffixHtml;
-      return;
-    }
     var dur = 1400,
       start = null;
     function frame(t) {
@@ -903,9 +896,8 @@
       FRICTION = 3.4, // per second — how fast a throw bleeds off
       MAX_FLING = 2600; // px/s cap so a hard throw stays readable
 
-    // Reduced motion stops the drift; the wall can still be dragged.
-    // Keyboard focus also pauses it (drifting()).
-    var reduce = reducedMotion();
+    // The drift ignores prefers-reduced-motion on purpose: it is slow, and a
+    // still wall reads as broken. Keyboard focus still pauses it (drifting()).
     var fine =
       !window.matchMedia || window.matchMedia("(pointer: fine)").matches;
 
@@ -939,7 +931,6 @@
       // but a *mouse* press focuses the link it lands on, so plain
       // :focus-within would leave the wall frozen after every drag until the
       // reader clicked elsewhere. :focus-visible is the keyboard-only half.
-      if (reduce) return false;
       var f = document.activeElement;
       if (!f || f === document.body || !wall.contains(f)) return true;
       try {
@@ -2023,11 +2014,11 @@
      lightbox is built from the unique list, so it still reads "3 of 5". */
   var LOOP_MIN_SLIDES = 15;
 
+  // Portfolio motion (hero wall, work rail springs/tilt, carousel, lightbox)
+  // stays active even when Windows/OS animation effects or battery saver sets
+  // prefers-reduced-motion: reduce, otherwise the site reads as frozen.
   function reducedMotion() {
-    return !!(
-      window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    );
+    return false;
   }
 
   function carouselHtml(p) {
