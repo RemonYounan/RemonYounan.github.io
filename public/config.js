@@ -21,15 +21,20 @@ window.SITE_CONFIG = {
   tagline:
     "Turning ideas into production apps in the App Store and Google Play. 4+ years building cross-platform Flutter systems, with flagship apps scaled past 100k+ downloads at a 4.6 rating.",
 
-  location: "",
+  location: "Cairo, Egypt · EMEA & Gulf Remote",
 
   // Availability status — surfaced as a live marker in the hero + nav + About.
   // Set to "" to hide the marker entirely.
-  availability: "Open to work",
+  availability: "Open to full-time & remote",
+
+  // Dual-path hiring banner shown under the hero CTAs so engineering teams
+  // immediately see full-time availability alongside freelance work.
+  hiringBanner:
+    "Available for full-time Mobile / Full-Stack roles (Cairo, Gulf & EMEA Remote) · Reply within 24h",
 
   // One short phrase for the "FOCUS" row of the About status panel.
   // Leave "" to fall back to your first listed strength.
-  focus: "Senior Mobile Engineer",
+  focus: "Mobile Engineer (Flutter) · Full-Stack",
 
   // ---------------------------------------------------------------------------
   // PITCH  —  "What you get" bullets on the About card. Keep each to one line.
@@ -70,7 +75,7 @@ window.SITE_CONFIG = {
 
   // Short bio for the About section. Keep it direct and specific — recruiters
   // skip fluff. Two or three sentences is enough.
-  bio: "Senior Mobile Engineer with 4+ years of experience shipping production mobile systems across food tech, healthcare, sports, and anonymous voice support. I specialize in the hard problems: live voice calls, instant messaging, and offline-first architectures that stay resilient when connections drop. From system architecture to store release and CI/CD automation, I handle the full development lifecycle.",
+  bio: "Mobile Engineer with 4+ years building production Flutter apps, React/Next.js web dashboards, and Python/Firebase backend APIs across Egypt, Saudi Arabia, UAE, and Europe. Led Flutter engineering at MB Group Corporation for Aklne (100k+ downloads, 4.6★) and build rqwire at farapi. Focused on Clean Architecture, real-time voice, local caching, payments, automated testing, and CI/CD store releases.",
 
   // ---------------------------------------------------------------------------
   // LINKS  —  leave "" to hide
@@ -82,7 +87,7 @@ window.SITE_CONFIG = {
   // Surfaced as a click-to-chat button in the contact section + footer.
   whatsapp: "201011548343",
   twitter: "", // e.g. "https://twitter.com/yourhandle"
-  resumeUrl: "", // e.g. "assets/resume.pdf" or a hosted link
+  resumeUrl: "assets/Remon_Younan_CV.pdf", // e.g. "assets/resume.pdf" or a hosted link
 
   // Where the popup form sends its messages. Paste a form-service URL
   // (Formspree, Getform, Basin, or your own handler) and the form posts
@@ -191,26 +196,41 @@ window.SITE_CONFIG = {
   //   role     your title
   //   company  where (or "Freelance")
   //   period   e.g. "2023 - Present"
-  //   text     one line on what you built / owned
+  //   text     the CV bullets, one string each (a single string also works)
+  //   projects slugs from `projects` below, shown as links to their case studies
   // ---------------------------------------------------------------------------
   experience: [
     {
       role: "Senior Mobile Engineer",
       company: "farapi",
       period: "06/2026 — Present",
-      text: "Build in-app payment flows in Flutter and contribute to the web admin dashboard and backend APIs that support the app. Ship iOS and Android updates to the App Store and Google Play through CI/CD. Run automated unit, widget, and integration tests before release. Use Crashlytics to trace production failures.",
+      text: [
+        "Built and shipped rqwire, a live Austrian staffing marketplace, across Flutter mobile, React/Next.js web, admin dashboard, and Django REST APIs.",
+        "Implemented Stripe 3DS pay-to-chat and saved-card flows plus Google Play and Apple StoreKit IAP subscription lifecycles (upgrades, restores, server receipt verification).",
+        "Authored Codemagic and GitHub Actions release pipelines, unit/widget and Patrol E2E test suites, and Sentry/Crashlytics observability with iOS dSYM uploads.",
+      ],
+      projects: ["rqwire"],
     },
     {
       role: "Mobile Engineer",
       company: "MB Group Corporation",
       period: "06/2024 — 02/2026",
-      text: "Led mobile engineering for Aklne, a food discovery app with 100K+ downloads on Google Play. Used Flutter DevTools to inspect memory and network activity in the reels feed. Pooled video controllers, cached videos on disk, and built deep links from dishes to restaurant profiles.",
+      text: [
+        "Led Flutter engineering for Aklne (100K+ downloads, 4.6 rating on Google Play and App Store), including Apple/Google Sign-In, FCM push, and Shorebird OTA releases.",
+        "Engineered a bounded 3-controller video preload pool, disk caching, and Hive local caching with connection recovery for the short-form reels feed.",
+        "Authored native Kotlin and Swift AdMob reel ad factories and built dish-to-restaurant deep links to restaurant profiles and maps.",
+      ],
+      projects: ["aklne"],
     },
     {
-      role: "Mobile Application Engineer",
-      company: "Independent Consultant (Upwork)",
+      role: "Freelance Mobile Engineer",
+      company: "Upwork (Top Rated)",
       period: "06/2022 — 05/2026",
-      text: "Earned Upwork Top Rated status in 2024. Built and shipped Flutter apps for regional and international clients, including FollowOn Sports. Paired Flutter apps with Python backends and cloud datastores. Used Fastlane and GitHub Actions to automate builds and test distribution for the INSRC 2024 conference app.",
+      text: [
+        "Earned Upwork Top Rated status in 2024; delivered Flutter apps for regional and international clients, including Seen, Sehatak (client & vendor apps), AC Zurex, Launderland, INSRC 2024, and FollowOn Sports.",
+        "Paired Flutter apps with Python (Django/FastAPI), Firebase, and Supabase backends; automated builds and store releases via GitHub Actions, Codemagic, and Fastlane.",
+      ],
+      projects: ["seen", "sehatak", "ac-zurex", "launderland", "insrc", "followon"],
     },
   ],
 
@@ -260,6 +280,20 @@ window.SITE_CONFIG = {
   ],
 
   // ---------------------------------------------------------------------------
+  // UPCOMING  —  an "in development" studio card shown under the Work slider
+  // and at the end of the projects page, for a product currently in the works.
+  // No detail page, no images. Set to null to hide it.
+  // ---------------------------------------------------------------------------
+  upcoming: {
+    label: "In development",
+    title: "Next app in the workshop.",
+    text: "A new mobile product is actively being built right now. Architecture and core flows are underway, with details kept private until launch.",
+    stage: "Active build",
+    platforms: "iOS & Android",
+    release: "Pre-release",
+  },
+
+  // ---------------------------------------------------------------------------
   // PROJECTS
   // The first project with `featured: true` gets the large layout.
   // All others appear in the grid below it. Every card is clickable and opens
@@ -306,11 +340,11 @@ window.SITE_CONFIG = {
     {
       name: "Aklne",
       slug: "aklne",
-      tagline: "Watch it, cook it, or go eat it",
+      tagline: "Smart food app for recipes and restaurant discovery",
       role: "Built the features, made it fast, and took it to both stores",
       year: "2024",
       description:
-        "A food app for Egypt. Watch a short video, then cook the dish yourself or find the restaurant that makes it, call them, get directions, or order through your usual delivery app.",
+        "Watch a short food video, filter recipes by calories, then cook the dish yourself or find the restaurant in Egypt that makes it, call them, get directions, or order through your usual delivery app.",
       challenge:
         "The app had to join four things that normally live in separate apps: a video feed, recipes, restaurant listings, and delivery. Tapping a dish inside a video has to land you on that restaurant's page with its menu, branches, and reviews already there. I built that whole path and kept the video feed scrolling smoothly on cheap Android phones and slow connections.",
       features: [
@@ -334,7 +368,7 @@ window.SITE_CONFIG = {
         "Deep Linking",
         "Analytics",
       ],
-      cover: "assets/projects/Aklne/aklne-mockup-cover2.png",
+      cover: "assets/projects/Aklne/cover.png",
       gallery: [
         "assets/projects/Aklne/1.png",
         "assets/projects/Aklne/2.png",
@@ -354,6 +388,52 @@ window.SITE_CONFIG = {
       ],
       heroLead: true,
       featured: true,
+    },
+    {
+      name: "rqwire",
+      slug: "rqwire",
+      tagline: "Companies post the job, agencies bid",
+      role: "Mobile app, web app and admin dashboard, as part of the team",
+      year: "2026",
+      description:
+        "A staffing marketplace for Austria. A company posts how many people it needs, where, and for how long. Verified staffing agencies reply with a price, and the company picks who to talk to. On iPhone, Android, and the web.",
+      challenge:
+        "One marketplace, three places to use it: the phone app, the web app, and the dashboard the team uses to check agencies and keep things fair. A request posted on the web lands on an agency's phone, offers and chats stay in step everywhere, and an agency only pays once a company actually wants to talk. I worked across all three, then tested the app and took it through store release.",
+      features: [
+        "Post a request: the job, the place, the dates, and how many people",
+        "Verified agencies see matching requests and send a price",
+        "Compare offers side by side, with the price shown up front",
+        "The chat opens once the agency pays to unlock it",
+        "Every request, offer, and deadline tracked in one place",
+        "Alerts for new requests, offers, and messages",
+        "In German and English",
+      ],
+      tech: [
+        "Flutter",
+        "Next.js",
+        "React",
+        "Django",
+        "Stripe",
+        "Push Notifications",
+        "Sentry",
+      ],
+      cover: "assets/projects/Rqwire/cover.png",
+      gallery: [
+        "assets/projects/Rqwire/1.png",
+        "assets/projects/Rqwire/2.png",
+        "assets/projects/Rqwire/3.png",
+        "assets/projects/Rqwire/4.png",
+        "assets/projects/Rqwire/5.png",
+      ],
+      galleryFrame: false,
+      mockup: "feed",
+      github: "",
+      website: "https://www.rqwire-talents.at/",
+      playStore:
+        "https://play.google.com/store/apps/details?id=com.rqwire.app",
+      appStore: "https://apps.apple.com/us/app/rqwire/id6839333884",
+      metrics: [],
+      featured: false,
     },
     {
       name: "Seen: A Safe Space to Talk",
@@ -414,7 +494,7 @@ window.SITE_CONFIG = {
         "Buy in the app and follow your order",
       ],
       tech: ["Flutter", "REST APIs", "Payments", "Push Notifications"],
-      cover: "assets/projects/Sehatak/cover2.png",
+      cover: "assets/projects/Sehatak/cover.png",
       gallery: [
         "assets/projects/Sehatak/NEW HOMEPAGE.png",
         "assets/projects/Sehatak/New - Clinic Profile - Ratings.png",
@@ -574,7 +654,7 @@ window.SITE_CONFIG = {
         "Interactive Maps",
         "Push Notifications",
       ],
-      cover: "assets/projects/INSRC/510shots_so.png",
+      cover: "assets/projects/INSRC/cover.png",
       gallery: [
         "assets/projects/INSRC/01.png",
         "assets/projects/INSRC/02.png",
@@ -613,7 +693,7 @@ window.SITE_CONFIG = {
         "Firebase Cloud Messaging",
         "Analytics",
       ],
-      cover: "assets/projects/E-commerce/image1.png",
+      cover: "assets/projects/E-commerce/cover.png",
       gallery: [
         "assets/projects/E-commerce/1.png",
         "assets/projects/E-commerce/2.png",
