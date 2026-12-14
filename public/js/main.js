@@ -569,7 +569,7 @@
           ? projects.slice(0, 3).concat(projects.slice(5), projects.slice(3, 5))
           : projects;
       ring.forEach(function (p, i) {
-        var card = projectCard(p, false, { rail: true, lead: i === 0 });
+        var card = projectCard(p, { rail: true, lead: i === 0 });
         card.classList.remove("reveal");
         workRail.appendChild(card);
       });
@@ -1241,15 +1241,15 @@
      Card is an <article> (not an anchor) so it can host real external links.
      A stretched title link makes the whole card open the case study, while the
      live-links row sits above it (z-index) and stays independently clickable. */
-  function projectCard(p, featured, opts) {
+  function projectCard(p, opts) {
     opts = opts || {};
     var isRail = !!opts.rail;
     var art = el(
       "article",
       "project-card reveal" +
-        (featured ? " project-card--featured" : "") +
         (isRail ? " project-card--rail" : "") +
-        (opts.lead ? " project-card--lead" : ""),
+        (opts.lead && isRail ? " project-card--lead" : "") +
+        (opts.row ? " project-card--row" : ""),
     );
 
     var img = firstImage(p);
@@ -1261,7 +1261,11 @@
         '" srcset="' +
         esc(imgSrcset(img)) +
         '" sizes="' +
-        (isRail ? "(max-width: 767px) 76vw, min(40vw, 500px)" : "(max-width: 720px) 86vw, 440px") +
+        (isRail
+          ? "(max-width: 767px) 76vw, min(40vw, 500px)"
+          : opts.row
+            ? "(max-width: 767px) 92vw, 640px"
+            : "(max-width: 720px) 86vw, 440px") +
         '" alt="' +
         esc(p.name) +
         '" loading="' +
@@ -1286,7 +1290,6 @@
     }
 
     var href = "project.html?p=" + encodeURIComponent(p.slug);
-    var metaBits = "<span>" + esc(p.tagline || "") + "</span>" + cardMetrics(p);
     var titleLink =
       '<a class="project-card__link" href="' +
       href +
@@ -1302,38 +1305,44 @@
       "</div>";
 
     var body = el("div", "project-card__body");
-    if (featured) {
-      body.innerHTML =
-        '<span class="project-card__eyebrow">Featured project</span>' +
-        '<div class="project-card__meta">' +
-        metaBits +
-        "</div>" +
-        titleLink +
-        '<p class="project-card__desc">' +
-        esc(p.description || "") +
-        "</p>" +
-        tagRow(p.tech, 4) +
-        foot;
-    } else if (isRail) {
+    if (isRail) {
+      // Store proof rides on the cover, so cards without it keep the same body.
+      if (has(p.metrics)) media.insertAdjacentHTML("beforeend", coverBadge(p));
       body.innerHTML =
         '<div class="project-card__meta"><span>' +
         esc(p.tagline || "") +
-        "</span></div>" +
-        '<div class="project-card__title-row">' +
-        titleLink +
-        cardMetrics(p) +
+        "</span>" +
+        statusChip(p) +
         "</div>" +
+        titleLink +
         '<p class="project-card__desc">' +
         esc(p.description || "") +
         "</p>" +
         tagRow(p.tech, 3) +
         foot;
-    } else {
+    } else if (opts.row) {
       body.innerHTML =
-        '<div class="project-card__meta">' +
-        metaBits +
-        "</div>" +
         titleLink +
+        '<p class="project-card__tag">' +
+        esc(p.tagline || "") +
+        "</p>" +
+        '<p class="project-card__desc">' +
+        esc(p.description || "") +
+        "</p>" +
+        rowStats(p) +
+        (has(p.tech)
+          ? '<p class="project-card__stack">Built with ' + esc(listText(p.tech.slice(0, 4))) + "</p>"
+          : "") +
+        foot;
+    } else {
+      // Compact archive card: status rides on the cover, tagline reads as a
+      // sentence under the name instead of wrapping beside the chip.
+      if (has(p.status)) media.insertAdjacentHTML("beforeend", statusChip(p));
+      body.innerHTML =
+        titleLink +
+        '<p class="project-card__tag">' +
+        esc(p.tagline || "") +
+        "</p>" +
         foot;
     }
     art.appendChild(media);
@@ -1352,28 +1361,11 @@
     play: '<svg viewBox="0 0 512 512">' + PLAY_PATHS + "</svg>",
     code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4M15 8l4 4-4 4"/></svg>',
   };
-  // Highlighted stat pills on the card meta row (installs / rating).
-  function cardMetrics(p) {
-    if (!has(p.metrics)) return "";
-    return (
-      '<span class="project-card__metrics">' +
-      p.metrics
-        .map(function (m) {
-          return (
-            '<span class="stat-pill' +
-            (m.icon === "star" ? " stat-pill--star" : "") +
-            '">' +
-            '<span class="stat-pill__icon">' +
-            metricIcon(m.icon) +
-            "</span>" +
-            esc(m.value) +
-            "</span>"
-          );
-        })
-        .join("") +
-      "</span>"
-    );
+  // Small label for apps that aren't live in a store ("Discontinued", "Case study").
+  function statusChip(p) {
+    return has(p.status) ? '<span class="status-chip">' + esc(p.status) + "</span>" : "";
   }
+
   function cardLinks(p) {
     var items = [];
     if (has(p.website)) items.push(["web", p.website, "website"]);
@@ -1398,6 +1390,56 @@
         .join("") +
       "</div>"
     );
+  }
+  // Row-card proof: each metric as a real figure with its label under it.
+  function rowStats(p) {
+    if (!has(p.metrics)) return "";
+    return (
+      '<dl class="row-stats">' +
+      p.metrics
+        .map(function (m) {
+          return (
+            '<div class="row-stats__item' +
+            (m.icon === "star" ? " row-stats__item--star" : "") +
+            '"><dt>' +
+            esc(m.label || "") +
+            "</dt><dd>" +
+            (m.icon === "star" ? '<span class="row-stats__icon">' + metricIcon("star") + "</span>" : "") +
+            esc(m.value) +
+            "</dd></div>"
+          );
+        })
+        .join("") +
+      "</dl>"
+    );
+  }
+  // Slider cover badge: "★ 4.6 | 100k+ downloads".
+  function coverBadge(p) {
+    return (
+      '<span class="cover-badge">' +
+      p.metrics
+        .map(function (m) {
+          return m.icon === "star"
+            ? '<span class="cover-badge__item"><span class="cover-badge__star">' +
+                metricIcon("star") +
+                "</span><b>" +
+                esc(m.value) +
+                '</b><span class="sr-only"> ' + esc(m.label || "") + "</span></span>"
+            : '<span class="cover-badge__item"><b>' +
+                esc(m.value) +
+                "</b> " +
+                esc(String(m.label || "").toLowerCase()) +
+                "</span>";
+        })
+        .join("") +
+      "</span>"
+    );
+  }
+  // ["A","B","C"] -> "A, B and C"
+  function listText(items) {
+    return items.length < 2
+      ? items.join("")
+      : items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
   }
   function tagRow(tech, max) {
     if (!has(tech)) return "";
@@ -1427,12 +1469,33 @@
      PROJECTS (all)
      ======================================================================== */
   function renderProjects() {
-    var grid = $("[data-all-projects]");
-    if (!grid) return;
-    (C.projects || []).forEach(function (p) {
-      grid.appendChild(projectCard(p, false));
+    var root = $("[data-all-projects]");
+    if (!root) return;
+    // Live apps get a full-width row each; apps with a status (pulled from the
+    // stores, case studies) drop to a compact archive grid below.
+    var all = C.projects || [];
+    var live = all.filter(function (p) { return !has(p.status); });
+    var older = all.filter(function (p) { return has(p.status); });
+
+    var list = el("div", "case-list");
+    live.forEach(function (p, i) {
+      list.appendChild(projectCard(p, { row: true, lead: i === 0 }));
     });
-    if (C.upcoming) grid.appendChild(soonCard(C.upcoming));
+    root.appendChild(list);
+
+    if (older.length) {
+      var archive = el("section", "work-archive");
+      archive.innerHTML =
+        '<div class="work-archive__head"><h2>Older work</h2>' +
+        "<p>Apps no longer in the stores, and builds kept as case studies.</p></div>";
+      var grid = el("div", "projects-grid");
+      older.forEach(function (p) {
+        grid.appendChild(projectCard(p));
+      });
+      archive.appendChild(grid);
+      root.appendChild(archive);
+    }
+    if (C.upcoming) root.appendChild(soonCard(C.upcoming));
   }
 
   /* "In development" studio band — dark obsidian editorial card with a live
@@ -2345,6 +2408,7 @@
       (has(p.tagline)
         ? '<p class="case-hero__tagline">' + esc(p.tagline) + "</p>"
         : "") +
+      statusChip(p) +
       "</div>" +
       coverHtml +
       '<div class="case-hero__col reveal">' +

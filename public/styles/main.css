@@ -365,6 +365,8 @@ em.accent, .accent { color: var(--accent); font-style: normal; }
   margin-bottom: 34px;
 }
 .hero__cta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hero__text-link { color: var(--muted); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; padding: 12px 4px; cursor: pointer; }
+.hero__text-link:hover { color: var(--ink); }
 .hero__note {
   margin-top: 20px;
   display: flex;
@@ -886,13 +888,6 @@ html[data-theme="dark"] .project-card__glare {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.project-card__title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
 .project-card--rail h3 { font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
 .project-card--rail .project-card__desc {
   color: var(--muted);
@@ -903,6 +898,30 @@ html[data-theme="dark"] .project-card__glare {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* Store-proof badge pinned to the slider cover (only apps with metrics).
+   Fixed bright gold in both themes: it sits on the cover art, not the page,
+   and has to hold up against red, blue and photo backgrounds. */
+.cover-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #E3B04B;
+  color: #1E1503;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .35), 0 0 0 1px rgb(255 255 255 / .25) inset;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+}
+.cover-badge__item { display: inline-flex; align-items: baseline; gap: 5px; padding: 10px 15px; }
+.cover-badge__item b { font-weight: 700; font-size: 16px; letter-spacing: -.01em; }
+.cover-badge__item + .cover-badge__item { border-left: 1px solid rgb(30 21 3 / .2); }
+.cover-badge__star { display: inline-flex; align-self: center; }
+.cover-badge__star svg { width: 15px; height: 15px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .project-card--rail .project-card__tags { gap: 6px; margin-top: 4px; }
 .project-card--rail .tech-tag { font-size: 11px; padding: 4px 10px; }
 .project-card--rail .project-card__foot { padding-top: 14px; }
@@ -986,30 +1005,10 @@ html[data-theme="dark"] .project-card__glare {
   text-transform: uppercase;
   color: var(--faint);
 }
+.status-chip { flex: none; padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.case-hero__head .status-chip { display: inline-block; margin-top: 12px; }
 .project-card h3 { font-size: 22px; font-weight: 500; letter-spacing: -.015em; }
 .project-card__tag { color: var(--muted); font-size: 15px; }
-.project-card__metrics { display: flex; align-items: center; align-self: flex-start; gap: 6px; flex: none; }
-/* Highlighted social-proof pill (installs / rating). */
-.stat-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px 4px 8px;
-  border-radius: 999px;
-  background: var(--gold-tint);
-  border: 1px solid var(--gold-edge);
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: .01em;
-  text-transform: none;
-  white-space: nowrap;
-}
-.stat-pill__icon { display: inline-flex; }
-.stat-pill__icon svg { width: 12px; height: 12px; display: block; }
-.stat-pill--star { color: #B8860B; }
-:root[data-theme="dark"] .stat-pill--star { color: var(--accent); }
 .project-card__foot {
   margin-top: auto;
   padding-top: 16px;
@@ -1051,44 +1050,6 @@ html[data-theme="dark"] .project-card__glare {
   transform: translateY(-1px);
 }
 
-/* Featured variant */
-.project-card--featured { grid-column: 1 / -1; display: grid; grid-template-columns: 1.08fr .92fr; }
-.project-card--featured .project-card__media {
-  aspect-ratio: auto;
-  min-height: 320px;
-  order: 2;
-  align-self: stretch;
-}
-.project-card__eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--accent);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 4px;
-}
-.project-card__eyebrow::before { content: ""; width: 18px; height: 2px; background: var(--accent); }
-.project-card--featured .project-card__body {
-  order: 1;
-  padding: clamp(30px, 4vw, 48px);
-  justify-content: center;
-  gap: 12px;
-}
-.project-card--featured h3 { font-size: clamp(1.7rem, 3vw, 2.35rem); font-weight: 600; }
-.project-card--featured .project-card__desc {
-  color: var(--muted);
-  font-size: 16px;
-  line-height: 1.6;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  max-width: 34em;
-}
 .project-card__tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 
 /* ---------- Experience roster ----------
@@ -1327,11 +1288,101 @@ html[data-theme="dark"] .project-card__glare {
 .page-head h1 { font-size: clamp(2.5rem, 6vw, 4rem); margin-top: 18px; }
 .page-head .lede { margin-top: 14px; color: var(--muted); font-size: 17px; }
 
+.work-index { padding-bottom: clamp(72px, 10vw, 120px); }
+.work-index > .soon-card { margin-top: clamp(48px, 6vw, 72px); }
+
+/* Live apps: one editorial row each, the cover carrying the weight and the
+   copy beside it. Rows sit on hairline rules, not in boxes. */
+.case-list { display: flex; flex-direction: column; }
+.project-card--row {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(28px, 4.5vw, 64px);
+  align-items: center;
+  padding-block: clamp(32px, 4.5vw, 52px);
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  overflow: visible;
+}
+.project-card--row:first-child { border-top: 0; padding-top: 0; }
+.project-card--row:hover { transform: none; box-shadow: none; }
+.project-card--row .project-card__media {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  transition: border-color .22s, box-shadow .22s;
+}
+.project-card--row:hover .project-card__media { border-color: var(--border-strong); box-shadow: var(--shadow-card); }
+.project-card--row .project-card__body { padding: 0; gap: 0; }
+/* Headline pair: the name in display weight, the tagline as its quieter
+   second line in the same face, so the two read as one title. */
+.project-card--row h3 {
+  font-size: clamp(1.9rem, 3vw, 2.6rem);
+  font-weight: 600;
+  letter-spacing: -.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.project-card--row .project-card__tag {
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+  font-weight: 400;
+  letter-spacing: -.01em;
+  line-height: 1.3;
+  color: var(--muted);
+  text-wrap: balance;
+}
+.project-card--row .project-card__desc {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 15.5px;
+  line-height: 1.6;
+  max-width: 34em;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* Store proof as figures, not pills: the number carries, the label explains. */
+.row-stats { display: flex; gap: clamp(28px, 3.5vw, 44px); margin: 20px 0 0; }
+.row-stats__item { display: flex; flex-direction: column-reverse; gap: 2px; }
+.row-stats dd {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -.03em;
+  line-height: 1;
+  color: var(--ink);
+}
+.row-stats dt { font-size: 13px; color: var(--muted); }
+.row-stats__icon { display: inline-flex; color: var(--accent); }
+.row-stats__icon svg { width: 20px; height: 20px; }
+.project-card__stack { margin-top: 18px; font-size: 14px; line-height: 1.5; color: var(--muted); max-width: 34em; }
+.project-card--row .project-card__foot { padding-top: 22px; justify-content: flex-start; gap: 24px; }
+
+/* Older work: a quieter compact grid under its own heading. */
+.work-archive { margin-top: clamp(56px, 7vw, 88px); padding-top: clamp(40px, 5vw, 56px); border-top: 1px solid var(--border); }
+.work-archive__head { margin-bottom: 28px; }
+.work-archive__head h2 { font-size: clamp(1.6rem, 2.8vw, 2.1rem); letter-spacing: -.02em; }
+.work-archive__head p { margin-top: 8px; color: var(--muted); font-size: 16px; }
 .projects-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
-  padding-bottom: clamp(72px, 10vw, 120px);
+}
+.projects-grid .project-card__body { padding: 20px 22px 22px; gap: 4px; }
+.projects-grid .project-card__media .status-chip {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: var(--card);
+  border-color: var(--border);
 }
 
 /* "In development" studio band — dark obsidian editorial slab with a live
@@ -2048,7 +2099,7 @@ html.js .reveal.in {
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1023px) {
-  .projects-grid { grid-template-columns: repeat(2, 1fr); }
+  .projects-grid { gap: 16px; }
 
   .hero__inner { grid-template-columns: 1fr; gap: 48px; }
   .hero__visual { max-width: 580px; margin-inline: auto; width: 100%; }
@@ -2072,15 +2123,13 @@ html.js .reveal.in {
   .nav__hamburger { display: inline-grid; }
 
 
-  .project-card--featured { grid-template-columns: 1fr; }
-  .project-card--featured .project-card__media { order: 1; aspect-ratio: 16 / 10; min-height: 0; }
-  .project-card--featured .project-card__body { order: 2; }
 
   .process-grid { grid-template-columns: 1fr; gap: 30px; }
   .features-grid { grid-template-columns: 1fr; gap: 0; }
   .cap-grid { grid-template-columns: 1fr; }
   .tst-rail > .tst-card { flex-basis: min(88%, 360px); }
   .projects-grid { grid-template-columns: 1fr; }
+  .project-card--row { grid-template-columns: 1fr; gap: 20px; }
   .pager { grid-template-columns: 1fr; }
 
   /* Stacked, the shot has the full column and no text beside it to match, so

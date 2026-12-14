@@ -14,12 +14,12 @@ window.SITE_CONFIG = {
   // PERSONAL INFO
   // ---------------------------------------------------------------------------
   name: "Remon Younan",
-  title: "Senior Mobile Engineer",
+  title: "Mobile Engineer",
 
   // Hero SUB-HEADLINE (shown under the big H1). Two short sentences max.
   // Job: add NEW info the headline doesn't — who it's for + proof.
   tagline:
-    "Turning ideas into production apps in the App Store and Google Play. 4+ years building cross-platform Flutter systems, with flagship apps scaled past 100k+ downloads at a 4.6 rating.",
+    "Turning ideas into production apps in the App Store and Google Play. 4+ years building iPhone and Android apps in Flutter, Swift and Kotlin, with flagship apps scaled past 100k+ downloads at a 4.6 rating.",
 
   location: "Cairo, Egypt · EMEA & Gulf Remote",
 
@@ -30,11 +30,11 @@ window.SITE_CONFIG = {
   // Dual-path hiring banner shown under the hero CTAs so engineering teams
   // immediately see full-time availability alongside freelance work.
   hiringBanner:
-    "Available for full-time Mobile / Full-Stack roles (Cairo, Gulf & EMEA Remote) · Reply within 24h",
+    "Available for full-time mobile roles (Cairo, Gulf & EMEA Remote) · Reply within 24h",
 
   // One short phrase for the "FOCUS" row of the About status panel.
   // Leave "" to fall back to your first listed strength.
-  focus: "Mobile Engineer (Flutter) · Full-Stack",
+  focus: "Mobile Engineer · Flutter, Swift, Kotlin",
 
   // ---------------------------------------------------------------------------
   // PITCH  —  "What you get" bullets on the About card. Keep each to one line.
@@ -75,7 +75,7 @@ window.SITE_CONFIG = {
 
   // Short bio for the About section. Keep it direct and specific — recruiters
   // skip fluff. Two or three sentences is enough.
-  bio: "Mobile Engineer with 4+ years building production Flutter apps, React/Next.js web dashboards, and Python/Firebase backend APIs across Egypt, Saudi Arabia, UAE, and Europe. Led Flutter engineering at MB Group Corporation for Aklne (100k+ downloads, 4.6★) and build rqwire at farapi. Focused on Clean Architecture, real-time voice, local caching, payments, automated testing, and CI/CD store releases.",
+  bio: "Mobile engineer with 4+ years building iOS and Android apps in Flutter, plus native Swift and Kotlin code for calling, ads and platform integrations. Led Flutter development of Aklne to 100k+ downloads and a 4.6★ rating, and now work on rqwire at farapi. Experienced in real-time voice, payments, React/Next.js web and Django APIs, for clients in Egypt, Saudi Arabia, the UAE and Austria.",
 
   // ---------------------------------------------------------------------------
   // LINKS  —  leave "" to hide
@@ -111,11 +111,11 @@ window.SITE_CONFIG = {
     "Instant messaging",
     "Voice & video calls",
     "Phone alerts",
-    "Works without a connection",
+    "Local caching (Hive / SQLite)",
     "Custom animations",
     "Live updates",
     "Cloud storage",
-    "Apps that stay in sync",
+    "CI/CD store releases",
   ],
 
   // ---------------------------------------------------------------------------
@@ -157,7 +157,7 @@ window.SITE_CONFIG = {
     {
       icon: "signal",
       title: "The parts that usually break",
-      text: "Messages that arrive in the right order, calls that hold when the phone switches from Wi-Fi to mobile data, and an app that keeps working on the metro and lines everything up once the signal is back.",
+      text: "Messages that arrive in the right order, calls that hold when the phone switches from Wi-Fi to mobile data, and screens that load from a local cache instead of a blank spinner when the connection is slow.",
     },
     {
       icon: "wrench",
@@ -171,7 +171,7 @@ window.SITE_CONFIG = {
   // The tags themselves are tool names (proper nouns), so they stay as they are.
   // ---------------------------------------------------------------------------
   skills: {
-    core: ["Flutter", "Dart", "Firebase", "REST APIs", "WebSockets"],
+    core: ["Flutter", "Dart", "Swift", "Kotlin", "Firebase", "REST APIs", "WebSockets"],
     "app structure": ["BLoC", "Provider", "Riverpod"],
     tools: ["Git", "Figma", "Postman", "Android Studio", "VS Code"],
     platforms: ["Android", "iOS"],
@@ -205,20 +205,21 @@ window.SITE_CONFIG = {
       company: "farapi",
       period: "06/2026 — Present",
       text: [
-        "Built and shipped rqwire, a live Austrian staffing marketplace, across Flutter mobile, React/Next.js web, admin dashboard, and Django REST APIs.",
-        "Implemented Stripe 3DS pay-to-chat and saved-card flows plus Google Play and Apple StoreKit IAP subscription lifecycles (upgrades, restores, server receipt verification).",
-        "Authored Codemagic and GitHub Actions release pipelines, unit/widget and Patrol E2E test suites, and Sentry/Crashlytics observability with iOS dSYM uploads.",
+        "Delivered rqwire, a live Austrian staffing marketplace, across Flutter mobile, React/Next.js web, the admin dashboard and Django REST APIs.",
+        "Built Stripe 3DS payments and saved cards for pay-to-chat, and contributed to Google Play and App Store subscription billing with server-side receipt validation.",
+        "Established Codemagic and GitHub Actions release pipelines to both stores, with unit, widget and Patrol E2E tests and Crashlytics/Sentry crash monitoring.",
       ],
       projects: ["rqwire"],
     },
     {
       role: "Mobile Engineer",
       company: "MB Group Corporation",
-      period: "06/2024 — 02/2026",
+      period: "06/2024 — 02/2026 (Part-time)",
       text: [
-        "Led Flutter engineering for Aklne (100K+ downloads, 4.6 rating on Google Play and App Store), including Apple/Google Sign-In, FCM push, and Shorebird OTA releases.",
-        "Engineered a bounded 3-controller video preload pool, disk caching, and Hive local caching with connection recovery for the short-form reels feed.",
-        "Authored native Kotlin and Swift AdMob reel ad factories and built dish-to-restaurant deep links to restaurant profiles and maps.",
+        "Led Flutter development of Aklne, a recipe and restaurant discovery app, scaling it to 100K+ downloads and a 4.6 rating on Google Play and the App Store.",
+        "Optimized the reels feed with a bounded 3-player preload pool, disk caching and Hive local caching that recovers on reconnect.",
+        "Wrote native Kotlin and Swift ad views for the reels, plus deep links from in-video dishes to restaurant pages.",
+        "Integrated Apple/Google Sign-In, FCM push and Shorebird OTA updates, so fixes reach users without a store review.",
       ],
       projects: ["aklne"],
     },
@@ -227,8 +228,9 @@ window.SITE_CONFIG = {
       company: "Upwork (Top Rated)",
       period: "06/2022 — 05/2026",
       text: [
-        "Earned Upwork Top Rated status in 2024; delivered Flutter apps for regional and international clients, including Seen, Sehatak (client & vendor apps), AC Zurex, Launderland, INSRC 2024, and FollowOn Sports.",
-        "Paired Flutter apps with Python (Django/FastAPI), Firebase, and Supabase backends; automated builds and store releases via GitHub Actions, Codemagic, and Fastlane.",
+        "Achieved Top Rated status (2024) delivering Flutter apps for regional and international clients, including Seen, Sehatak, AC Zurex, Launderland, INSRC 2024 and FollowOn Sports.",
+        "Owned delivery end to end, from architecture to App Store and Google Play release, integrating Django, FastAPI, Firebase and Supabase backends.",
+        "Automated builds and store releases with GitHub Actions, Codemagic and Fastlane.",
       ],
       projects: ["seen", "sehatak", "ac-zurex", "launderland", "insrc", "followon"],
     },
@@ -295,8 +297,7 @@ window.SITE_CONFIG = {
 
   // ---------------------------------------------------------------------------
   // PROJECTS
-  // The first project with `featured: true` gets the large layout.
-  // All others appear in the grid below it. Every card is clickable and opens
+  // Every card is clickable and opens
   // its own detail page (project.html?p=<slug>) with the full write-up + gallery.
   //
   //   name         Project name (heading)
@@ -334,7 +335,8 @@ window.SITE_CONFIG = {
   //                hero app wall. Does not affect Work grid / featured order.
   //   heroWall     Set false to keep this app out of the hero wall entirely.
   //                Defaults to true. The app still appears in the Work grid.
-  //   featured     Set true for the first/hero project card only
+  //   status       Optional label for apps not live in a store, e.g.
+  //                "Discontinued" or "Case study". Leave off for live apps.
   // ---------------------------------------------------------------------------
   projects: [
     {
@@ -387,7 +389,6 @@ window.SITE_CONFIG = {
         { icon: "star", value: "4.6", label: "Rating" },
       ],
       heroLead: true,
-      featured: true,
     },
     {
       name: "rqwire",
@@ -433,7 +434,6 @@ window.SITE_CONFIG = {
         "https://play.google.com/store/apps/details?id=com.rqwire.app",
       appStore: "https://apps.apple.com/us/app/rqwire/id6839333884",
       metrics: [],
-      featured: false,
     },
     {
       name: "Seen: A Safe Space to Talk",
@@ -475,7 +475,6 @@ window.SITE_CONFIG = {
         "https://play.google.com/store/apps/details?id=com.werseen.app",
       appStore:
         "https://apps.apple.com/eg/app/seen-a-safe-space-to-talk/id6752343513",
-      featured: false,
     },
     {
       name: "Sehatak",
@@ -510,7 +509,6 @@ window.SITE_CONFIG = {
       appStore:
         "https://apps.apple.com/eg/app/%D8%B5%D8%AD%D8%AA%D9%83-sehatak/id6746445350",
       metrics: [],
-      featured: false,
     },
     {
       name: "AC Zurex",
@@ -556,7 +554,6 @@ window.SITE_CONFIG = {
         "https://play.google.com/store/apps/details?id=com.aczurex.app",
       appStore: "https://apps.apple.com/sa/app/zurex/id6642669628",
       metrics: [],
-      featured: false,
     },
     {
       name: "Launderland",
@@ -590,7 +587,6 @@ window.SITE_CONFIG = {
         "https://play.google.com/store/apps/details?id=com.kenrys.launder_land",
       appStore: "https://apps.apple.com/eg/app/launderland/id1638614661",
       metrics: [],
-      featured: false,
     },
     {
       name: "FollowOn",
@@ -598,6 +594,7 @@ window.SITE_CONFIG = {
       tagline: "Everything for your sports team",
       role: "Sole developer — first design to launch",
       year: "2024",
+      status: "No longer in stores",
       description:
         "One place for a sports team to talk, plan matches, and keep everyone in the loop. It started as a simple design and grew into a full app on iPhone and Android.",
       challenge:
@@ -629,7 +626,6 @@ window.SITE_CONFIG = {
       github: "",
       playStore: "",
       appStore: "",
-      featured: false,
     },
     {
       name: "INSRC 2024",
@@ -637,6 +633,7 @@ window.SITE_CONFIG = {
       tagline: "The official conference app",
       role: "App developer",
       year: "2024",
+      status: "No longer in stores",
       description:
         "The official app for the INSRC 2024 conference: the full schedule, who's exhibiting, and maps of the venue.",
       challenge:
@@ -667,7 +664,6 @@ window.SITE_CONFIG = {
       github: "",
       playStore: "",
       appStore: "",
-      featured: false,
     },
     {
       name: "Flutter Commerce",
@@ -676,6 +672,7 @@ window.SITE_CONFIG = {
       tagline: "An online shop in your pocket",
       role: "App developer",
       year: "2023",
+      status: "Case study",
       description:
         "A shopping app built on an existing online store: browse, search, fill a basket, check out, and pay.",
       challenge:
@@ -705,7 +702,6 @@ window.SITE_CONFIG = {
       github: "",
       playStore: "",
       appStore: "",
-      featured: false,
     },
   ],
 };
