@@ -87,7 +87,7 @@ window.SITE_CONFIG = {
   // Surfaced as a click-to-chat button in the contact section + footer.
   whatsapp: "201011548343",
   twitter: "", // e.g. "https://twitter.com/yourhandle"
-  resumeUrl: "assets/Remon_Younan_CV.pdf", // e.g. "assets/resume.pdf" or a hosted link
+  resumeUrl: "assets/Remon-Younan-Mobile-Engineer-CV.pdf", // e.g. "assets/resume.pdf" or a hosted link
 
   // Where the popup form sends its messages. Paste a form-service URL
   // (Formspree, Getform, Basin, or your own handler) and the form posts

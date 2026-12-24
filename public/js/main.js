@@ -1145,9 +1145,13 @@
      parse loosely: take a MM/YYYY or YYYY on each side of the dash and rank it
      as a month number. An open end sorts last and prints as written. */
   function periodParts(period) {
-    var halves = String(period || "").split(/\s*[—–-]\s*/);
-    var from = (halves[0] || "").trim();
-    var to = (halves[1] || "").trim();
+    var str = String(period || "").trim();
+    var sep = str.match(/\s*[—–]\s*|\s+-\s+/);
+    if (!sep) {
+      return { from: str, to: "", start: monthRank(str), end: monthRank("") };
+    }
+    var from = str.slice(0, sep.index).trim();
+    var to = str.slice(sep.index + sep[0].length).trim();
     return { from: from, to: to, start: monthRank(from), end: monthRank(to) };
   }
   function monthRank(label) {

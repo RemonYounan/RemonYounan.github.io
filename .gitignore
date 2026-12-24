@@ -26,4 +26,4 @@ tools/
 config.js.tmp.*
 screencapture-*.png
 *.pdf
-!public/assets/Remon_Younan_CV.pdf
+!public/assets/Remon-Younan-Mobile-Engineer-CV.pdf

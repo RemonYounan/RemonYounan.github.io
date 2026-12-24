@@ -1100,7 +1100,9 @@ html[data-theme="dark"] .project-card__glare {
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--faint);
-  white-space: nowrap;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 /* ---------- Roles inside an employer ---------- */
