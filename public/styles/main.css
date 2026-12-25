@@ -864,7 +864,9 @@ em.accent, .accent { color: var(--accent); font-style: normal; }
   /* transform and opacity are painted per frame by initWorkRail, so they
      carry no transition; the base card's hover lift does not apply here */
   transition: box-shadow .3s, border-color .3s, background-color .25s;
+  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+  isolation: isolate;
   will-change: transform;
   touch-action: pan-y;
 }
@@ -985,6 +987,11 @@ html[data-theme="dark"] .project-card__glare {
   background: var(--tile);
   aspect-ratio: 16 / 10;
   overflow: hidden;
+  /* Round top corners directly on the media box and its img: on iOS Safari,
+     GPU-transformed cards can drop the parent's overflow:hidden radius clip
+     on promoted child layers mid-swipe, making the top corners flash square. */
+  border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0;
+  isolation: isolate;
   position: relative;
   display: block;
   padding: 0;
@@ -1001,12 +1008,15 @@ html[data-theme="dark"] .project-card__glare {
   inset: 0;
   width: 100%;
   height: 100%;
+  border-radius: inherit;
   object-fit: cover;
   object-position: center top;
   display: block;
   transition: transform .5s var(--ease);
 }
-.project-card:hover .project-card__media img { transform: scale(1.03); }
+@media (hover: hover) {
+  .project-card:hover .project-card__media img { transform: scale(1.03); }
+}
 
 .project-card__body {
   padding: 24px 26px 26px;
