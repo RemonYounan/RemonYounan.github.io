@@ -180,6 +180,6 @@
 
 @media (max-width: 479px) {
   .modal { padding: 0; }
-  .modal__panel { border-radius: var(--r-md) var(--r-md) 0 0; margin-top: auto; min-height: min-content; }
+  .modal__panel { border-radius: var(--r-md) var(--r-md) 0 0; margin-top: auto; min-height: min-content; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
   .cm-actions .btn { flex: 1 1 100%; }
 }

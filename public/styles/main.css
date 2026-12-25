@@ -551,7 +551,7 @@ em.accent, .accent { color: var(--accent); font-style: normal; }
 
 /* ---------- Stats ---------- */
 .stats { background: var(--surface); border-block: 1px solid var(--border); transition: background-color .25s, border-color .25s; }
-.stats__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.stats__grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .stat { padding: clamp(28px, 4vw, 42px) clamp(18px, 3vw, 32px); border-left: 1px solid var(--border); text-align: center; }
 .stat:first-child { border-left: 0; }
 /* Only present on stats that declare an `icon`. The glyph is gold like the
@@ -622,6 +622,7 @@ em.accent, .accent { color: var(--accent); font-style: normal; }
   display: flex;
   gap: 20px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 2px;
   padding: 4px 2px 18px;
@@ -631,7 +632,6 @@ em.accent, .accent { color: var(--accent); font-style: normal; }
   --fade-r: 0px;
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
   mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
-  transition: -webkit-mask-image .25s linear, mask-image .25s linear;
 }
 .tst-rail::-webkit-scrollbar { display: none; }
 .tst-rail:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: var(--r-lg); }
@@ -841,6 +841,8 @@ em.accent, .accent { color: var(--accent); font-style: normal; }
   position: relative;
   display: grid;
   overflow: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: contain;
   padding: 18px 0 30px;
   touch-action: pan-y; /* vertical swipes still scroll the page */
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade), #000 calc(100% - var(--fade)), transparent 100%);
@@ -852,8 +854,8 @@ em.accent, .accent { color: var(--accent); font-style: normal; }
   cursor: grabbing;
   -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
 }
-.work-rail.is-dragging > .project-card { pointer-events: none; }
 
 .project-card--rail {
   grid-area: 1 / 1;
@@ -863,6 +865,8 @@ em.accent, .accent { color: var(--accent); font-style: normal; }
      carry no transition; the base card's hover lift does not apply here */
   transition: box-shadow .3s, border-color .3s, background-color .25s;
   backface-visibility: hidden;
+  will-change: transform;
+  touch-action: pan-y;
 }
 .project-card--rail.is-centre { box-shadow: var(--shadow-card); border-color: var(--border-strong); }
 /* Light catching the centre card under the cursor. */
@@ -931,8 +935,26 @@ html[data-theme="dark"] .project-card__glare {
 
 @media (max-width: 767px) {
   .work-head__actions { width: 100%; justify-content: space-between; }
-  .project-card--rail { width: min(76vw, 344px); }
-  .work-rail { --gap: 12px; --fade: 8px; }
+  .project-card--rail { width: min(78vw, 336px); }
+  .project-card--rail .project-card__body { padding: 18px 18px 20px; }
+  /* Drop mask-image on narrow screens: an 8px fade is barely visible, yet on
+     iOS Safari masking a container of animated transforms forces offscreen
+     re-rasterization every frame and drops frames during touch swipes. */
+  .work-rail {
+    --gap: 12px;
+    --fade: 0px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .cover-badge {
+    top: 12px;
+    left: 12px;
+    font-size: 13px;
+  }
+  .cover-badge__item { padding: 7px 11px; gap: 4px; }
+  .cover-badge__item b { font-size: 14px; }
+  .cover-badge__star svg { width: 13px; height: 13px; }
+  .project-card__ext { width: 40px; height: 40px; }
 }
 
 
@@ -1243,9 +1265,9 @@ html[data-theme="dark"] .project-card__glare {
   font-size: clamp(1rem, 1.4vw, 1.15rem);
   max-width: 38em;
 }
-.cta-panel .btn { margin-top: 34px; }
+.cta-panel > .btn { margin-top: 34px; }
 .cta-links {
-  margin-top: 30px;
+  margin-top: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1262,7 +1284,7 @@ html[data-theme="dark"] .project-card__glare {
 .cta-email:hover { color: var(--accent); }
 
 /* ---------- Footer ---------- */
-.footer { border-top: 1px solid var(--border); padding: 30px 0; }
+.footer { border-top: 1px solid var(--border); padding: 30px 0 max(30px, env(safe-area-inset-bottom)); }
 .footer__inner {
   display: flex;
   align-items: center;
@@ -1272,7 +1294,7 @@ html[data-theme="dark"] .project-card__glare {
   font-size: 14px;
   color: var(--muted);
 }
-.footer__links { display: flex; gap: 20px; }
+.footer__links { display: flex; flex-wrap: wrap; gap: 12px 20px; }
 /* 14px text gave a 22px-tall tap target, under the 24px minimum. The padding
    is cancelled by an equal negative margin, so the hit area grows to 42px
    without moving anything. */
@@ -2124,11 +2146,29 @@ html.js .reveal.in {
   .stint { grid-template-columns: 1fr; gap: 18px; }
   .nav__hamburger { display: inline-grid; }
 
+  .hero__tile--wall { height: clamp(340px, 52vh, 440px); }
 
+  /* Reflow the 4-stat bar into a clean 2x2 grid on phones so large figures
+     ("100k+", "4.6★") and uppercase labels never collide or overflow. */
+  .stats__grid {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stat {
+    padding: 24px 16px;
+    border-left: 0;
+  }
+  .stat:nth-child(even) { border-left: 1px solid var(--border); }
+  .stat:nth-child(n + 3) { border-top: 1px solid var(--border); }
+  .stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .stat__figure,
+  .stat__value { font-size: clamp(1.9rem, 7vw, 2.4rem); }
+  .stat__label { margin-top: 8px; font-size: 11px; letter-spacing: .08em; }
 
   .process-grid { grid-template-columns: 1fr; gap: 30px; }
   .features-grid { grid-template-columns: 1fr; gap: 0; }
   .cap-grid { grid-template-columns: 1fr; }
+  .cap-card p { display: block; -webkit-line-clamp: unset; overflow: visible; }
   .tst-rail > .tst-card { flex-basis: min(88%, 360px); }
   .projects-grid { grid-template-columns: 1fr; }
   .project-card--row { grid-template-columns: 1fr; gap: 20px; }
@@ -2147,7 +2187,9 @@ html.js .reveal.in {
   .traction__item + .traction__item { padding-left: 18px; }
   .hero__cta { flex-direction: column; align-items: stretch; }
   .hero__cta .btn { width: 100%; }
-  .cta-panel .btn { width: min(100%, 320px); }
+  .hero__text-link { text-align: center; }
+  .cta-panel > .btn { width: min(100%, 320px); }
+  .cta-links .btn { flex: 1 1 132px; max-width: 156px; }
 }
 
 /* ---------- Carousel responsive ---------- */

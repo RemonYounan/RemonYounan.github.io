@@ -110,6 +110,7 @@
       return card.getBoundingClientRect().width + gap;
     }
 
+    var fadeL = "", fadeR = "";
     function sync() {
       var max = rail.scrollWidth - rail.clientWidth;
       var overflows = max > 4;
@@ -117,8 +118,16 @@
       /* Only claim the rail is draggable while there is somewhere to drag to. */
       rail.classList.toggle("is-draggable", overflows);
       var x = rail.scrollLeft;
-      rail.style.setProperty("--fade-l", x > 4 ? "44px" : "0px");
-      rail.style.setProperty("--fade-r", x < max - 4 ? "44px" : "0px");
+      var nextL = x > 4 ? "44px" : "0px";
+      var nextR = x < max - 4 ? "44px" : "0px";
+      if (nextL !== fadeL) {
+        fadeL = nextL;
+        rail.style.setProperty("--fade-l", fadeL);
+      }
+      if (nextR !== fadeR) {
+        fadeR = nextR;
+        rail.style.setProperty("--fade-r", fadeR);
+      }
       if (prev) prev.disabled = x <= 4;
       if (next) next.disabled = x >= max - 4;
     }
@@ -1564,6 +1573,7 @@
 
     var step = 1, ringLen = 1;
     var glares = [];
+    var cardState = [];
     function adopt(c) {
       var g = c.querySelector(".project-card__glare");
       if (!g) {
@@ -1572,6 +1582,7 @@
         c.appendChild(g);
       }
       glares.push(g);
+      cardState.push({ centre: null, far: null, z: "" });
     }
     cards.forEach(adopt);
     function measure() {
@@ -1667,20 +1678,33 @@
         if (m.intro < 1 && m.introT0) m.intro = clamp((now - m.introT0) / INTRO_MS, 0, 1);
       }
       var ip = 1 - Math.pow(1 - m.intro, 4);
-      var depth = rail.clientWidth < 600 ? 0.4 : 1;
+      var compact = rail.clientWidth < 768;
+      var depth = compact ? 0.45 : 1;
       var sheen = clamp((Math.abs(m.rx) + Math.abs(m.ry)) / 5, 0, 1);
       var half = rail.clientWidth / 2 + step;
 
       for (var i = 0; i < cards.length; i++) {
         var c = cards[i];
+        var st = cardState[i];
         var px = rel(i, x);
         var off = px / step;
         var a = Math.abs(off);
         var f = Math.max(0, 1 - a);
-        c.classList.toggle("is-centre", a < 0.5);
+        var isCentre = a < 0.5;
+        if (st.centre !== isCentre) {
+          st.centre = isCentre;
+          c.classList.toggle("is-centre", isCentre);
+        }
         var far = Math.abs(px) > half;
-        c.style.visibility = far ? "hidden" : "";
-        c.style.zIndex = String(100 - Math.round(a * 10));
+        if (st.far !== far) {
+          st.far = far;
+          c.style.visibility = far ? "hidden" : "";
+        }
+        var zStr = String(100 - Math.round(a * 10));
+        if (st.z !== zStr) {
+          st.z = zStr;
+          c.style.zIndex = zStr;
+        }
         var scale = 1 - 0.1 * depth * (1 - f);
         var op = 0.5 + 0.5 * f;
         if (!live) {
@@ -1692,9 +1716,20 @@
           c.style.transform = "translate3d(" + px.toFixed(1) + "px,0,0)";
           continue;
         }
+        var introX = (1 - ip) * (360 + Math.max(0, off + 2) * 180);
+        if (compact) {
+          /* On narrow touch viewports (especially iOS Safari), keep cards in a
+             flat 2D GPU-composited transform. Avoiding perspective/rotateY/
+             translateZ prevents WebKit 3D z-fighting, clipping and tap-target
+             offset bugs while maintaining 60fps swipe responsiveness. */
+          c.style.transform =
+            "translate3d(" + (px + introX).toFixed(2) + "px,0,0) scale(" + scale.toFixed(4) + ")";
+          c.style.opacity = (op * clamp(ip * 1.6, 0, 1)).toFixed(3);
+          if (glares[i].style.opacity !== "0") glares[i].style.opacity = "0";
+          continue;
+        }
         var turn = clamp(off, -1.4, 1.4) * -8 * depth;
         var z = -Math.min(a, 2) * 60 * depth;
-        var introX = (1 - ip) * (360 + Math.max(0, off + 2) * 180);
         var tilting = i === m.tiltCard;
         c.style.transform =
           "perspective(1400px) translate3d(" + (px + introX).toFixed(2) + "px,0," + z.toFixed(1) + "px)" +
@@ -1720,71 +1755,163 @@
       if (!m.raf) m.raf = requestAnimationFrame(paint);
     }
 
-    /* ----- drag: mouse, touch and pen ----- */
-    var drag = { on: false, id: null, sx: 0, sy: 0, x0: 0, moved: false, axis: null, samples: [] };
-    rail.addEventListener("pointerdown", function (e) {
-      if (total < 2 || (e.pointerType === "mouse" && e.button !== 0)) return;
-      if (e.target.closest(".project-card__ext")) return;
+    /* ----- drag: dedicated Touch Events for iOS Safari + Pointer Events for mouse/pen -----
+       On iOS Safari, `touch-action: pan-y` with Pointer Events alone causes
+       WebKit to hijack natural slightly-diagonal thumb swipes into vertical
+       page scroll and fire `pointercancel` mid-drag. Using a non-passive
+       `touchmove` listener that calls `e.preventDefault()` as soon as
+       horizontal intent wins locks the swipe cleanly while letting vertical
+       swipes scroll the page natively. */
+    var drag = { on: false, kind: null, id: null, sx: 0, sy: 0, x0: 0, moved: false, axis: null, samples: [] };
+    var lastDragEnd = 0;
+
+    function beginDrag(kind, id, cx, cy) {
       drag.on = true;
-      drag.id = e.pointerId;
-      drag.sx = e.clientX;
-      drag.sy = e.clientY;
+      drag.kind = kind;
+      drag.id = id;
+      drag.sx = cx;
+      drag.sy = cy;
       drag.x0 = x;
       drag.moved = false;
       drag.axis = null;
-      drag.samples = [[e.timeStamp, e.clientX]];
+      drag.samples = [[performance.now(), cx]];
       spring = null; // catch the row mid-glide
+      if (m.intro < 1) {
+        m.intro = 1;
+        m.introT0 = 0;
+      }
       kick();
-    });
-    rail.addEventListener("pointermove", function (e) {
-      if (!drag.on || e.pointerId !== drag.id) return;
-      var dx = e.clientX - drag.sx;
-      var dy = e.clientY - drag.sy;
+    }
+
+    function updateDrag(cx, cy, axisBias) {
+      var dx = cx - drag.sx;
+      var dy = cy - drag.sy;
       if (!drag.axis) {
-        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
-        drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return "pending";
+        // Slight horizontal tolerance on touch accommodates curved thumb arcs.
+        drag.axis = Math.abs(dx) >= Math.abs(dy) * axisBias ? "x" : "y";
         if (drag.axis === "y") {
-          // A vertical swipe is the page's; let go and settle.
           drag.on = false;
-          return goTo(nearestK(x), 0);
+          drag.kind = null;
+          if (!spring && Math.abs(x - nearestK(x) * step) > 0.5) goTo(nearestK(x), 0);
+          return "y";
         }
         drag.moved = true;
         rail.classList.add("is-dragging");
-        try { rail.setPointerCapture(e.pointerId); } catch (err) {}
       }
       x = drag.x0 - dx;
-      drag.samples.push([e.timeStamp, e.clientX]);
+      var now = performance.now();
+      drag.samples.push([now, cx]);
       if (drag.samples.length > 10) drag.samples.shift();
       kick();
-    });
-    function release(e) {
-      if (!drag.on || (e && e.pointerId !== drag.id)) return;
+      return "x";
+    }
+
+    function finishDrag() {
+      if (!drag.on) return;
+      var wasMoved = drag.moved;
+      var startX0 = drag.x0;
       drag.on = false;
+      drag.kind = null;
       rail.classList.remove("is-dragging");
-      if (!drag.moved) {
+      if (!wasMoved) {
         // A tap that caught the row mid-glide: finish the glide. If a glide
         // is already running (focusin on a side card started one), leave it.
         if (!spring && Math.abs(x - nearestK(x) * step) > 0.5) goTo(nearestK(x), vel);
         return;
       }
-      // Hand speed over the last 100ms before letting go; a pause first
+      // Hand speed over the last 120ms before letting go; a pause first
       // counts as zero, so a slow half drag settles gently from rest.
-      var now = e ? e.timeStamp : performance.now();
-      var recent = drag.samples.filter(function (p) { return now - p[0] <= 100; });
+      var now = performance.now();
+      var recent = drag.samples.filter(function (p) { return now - p[0] <= 120; });
       var v = 0;
       if (recent.length > 1) {
         var a = recent[0], b = recent[recent.length - 1];
         if (b[0] > a[0]) v = -(b[1] - a[1]) / (b[0] - a[0]);
       }
       v = clamp(v, -5, 5);
-      // Where the throw would coast to, at most two cards on.
-      var land = clamp(x + v * 150, x - 2.2 * step, x + 2.2 * step);
-      goTo(nearestK(land), v);
-      setTimeout(function () { drag.moved = false; }, 0);
+      // Project where the throw coasts to (at most two cards on). If the user
+      // clearly flicked or dragged >16% of a card width (~50px on phones),
+      // guarantee advancing at least one card so short thumb swipes on mobile
+      // never stubbornly snap back to the starting card.
+      var baseK = nearestK(startX0);
+      var delta = x - startX0;
+      var land = clamp(x + v * 170, x - 2.2 * step, x + 2.2 * step);
+      var destK = nearestK(land);
+      if (destK === baseK) {
+        if (Math.abs(v) > 0.18 && delta * v > 0) {
+          destK = baseK + (v > 0 ? 1 : -1);
+        } else if (Math.abs(delta) > step * 0.16 && (v === 0 || delta * v >= 0)) {
+          destK = baseK + (delta > 0 ? 1 : -1);
+        }
+      }
+      goTo(destK, v);
+      lastDragEnd = now;
+      drag.moved = false;
     }
-    rail.addEventListener("pointerup", release);
-    rail.addEventListener("pointercancel", release);
-    rail.addEventListener("lostpointercapture", release);
+
+    // Touch input (iOS Safari, Android Chrome, touchscreens)
+    rail.addEventListener(
+      "touchstart",
+      function (e) {
+        if (total < 2 || e.touches.length !== 1) return;
+        if (e.target.closest(".project-card__ext")) return;
+        var t = e.touches[0];
+        beginDrag("touch", t.identifier, t.clientX, t.clientY);
+      },
+      { passive: true },
+    );
+    rail.addEventListener(
+      "touchmove",
+      function (e) {
+        if (!drag.on || drag.kind !== "touch") return;
+        var t = null;
+        for (var i = 0; i < e.touches.length; i++) {
+          if (e.touches[i].identifier === drag.id) {
+            t = e.touches[i];
+            break;
+          }
+        }
+        if (!t) return;
+        var state = updateDrag(t.clientX, t.clientY, 0.85);
+        if (state === "x" && e.cancelable) e.preventDefault();
+      },
+      { passive: false },
+    );
+    function onTouchEnd(e) {
+      if (!drag.on || drag.kind !== "touch") return;
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === drag.id) {
+          finishDrag();
+          break;
+        }
+      }
+    }
+    rail.addEventListener("touchend", onTouchEnd, { passive: true });
+    rail.addEventListener("touchcancel", onTouchEnd, { passive: true });
+
+    // Mouse & pen input
+    rail.addEventListener("pointerdown", function (e) {
+      if (total < 2 || e.pointerType === "touch") return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (e.target.closest(".project-card__ext")) return;
+      beginDrag("pointer", e.pointerId, e.clientX, e.clientY);
+    });
+    rail.addEventListener("pointermove", function (e) {
+      if (!drag.on || drag.kind !== "pointer" || e.pointerId !== drag.id) return;
+      var wasMoved = drag.moved;
+      var state = updateDrag(e.clientX, e.clientY, 1);
+      if (state === "x" && !wasMoved) {
+        try { rail.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+    function releasePointer(e) {
+      if (!drag.on || drag.kind !== "pointer" || (e && e.pointerId !== drag.id)) return;
+      finishDrag();
+    }
+    rail.addEventListener("pointerup", releasePointer);
+    rail.addEventListener("pointercancel", releasePointer);
+    rail.addEventListener("lostpointercapture", releasePointer);
     rail.addEventListener("dragstart", function (e) { e.preventDefault(); });
 
     /* ----- wheel / trackpad (horizontal only) ----- */
@@ -1830,7 +1957,7 @@
     rail.addEventListener(
       "click",
       function (e) {
-        if (drag.moved) {
+        if (drag.moved || performance.now() - lastDragEnd < 350) {
           e.preventDefault();
           e.stopPropagation();
           return;
@@ -1894,12 +2021,16 @@
       }
     }
 
-    window.addEventListener("resize", function () {
+    function onResize() {
       var k = x / step;
       measure();
       x = k * step;
       if (spring) goTo(targetK);
       kick();
+    }
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", function () {
+      setTimeout(onResize, 120);
     });
     kick();
   }
