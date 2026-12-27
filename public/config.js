@@ -431,8 +431,8 @@ window.SITE_CONFIG = {
       github: "",
       website: "https://www.rqwire-talents.at/",
       playStore:
-        "https://play.google.com/store/apps/details?id=com.rqwire.app",
-      appStore: "https://apps.apple.com/us/app/rqwire/id6839333884",
+        "https://play.google.com/store/apps/details?id=org.SOfCO.rqwire.Talents",
+      appStore: "https://apps.apple.com/at/app/rqwire-talents/id6846435543",
       metrics: [],
     },
     {
