@@ -201,7 +201,7 @@ window.SITE_CONFIG = {
   // ---------------------------------------------------------------------------
   experience: [
     {
-      role: "Senior Mobile Engineer",
+      role: "Mobile Engineer",
       company: "farapi",
       period: "06/2026 — Present",
       text: [
