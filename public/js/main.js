@@ -2197,7 +2197,6 @@
      working fallback rather than a dead control. */
   function initLightbox(scope, p) {
     if (typeof window.GLightbox !== "function") return;
-    var n = p.gallery.length;
     var lb = window.GLightbox({
       // The lightbox is the one place a shot is shown large and zoomable, so it
       // gets the widest derivative rather than the tier the strip renders.
@@ -2206,8 +2205,7 @@
           href: imgSrc(g, IMG_WIDTHS[IMG_WIDTHS.length - 1]),
           type: "image",
           alt: shotCaption(p, i),
-          description:
-            esc(shotCaption(p, i)) + " (" + (i + 1) + " of " + n + ")",
+          description: esc(shotCaption(p, i)),
         };
       }),
       touchNavigation: true,
