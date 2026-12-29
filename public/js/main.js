@@ -46,6 +46,10 @@
     if (has(value)) n.textContent = value;
     else n.remove();
   }
+  /** Each case study is its own file, written by tools/seo/build.py. */
+  function projectHref(slug) {
+    return "project-" + encodeURIComponent(slug || "") + ".html";
+  }
   function firstImage(p) {
     if (has(p.cover)) return p.cover;
     if (has(p.gallery)) return p.gallery[0];
@@ -1089,7 +1093,7 @@
     if (isDup) stack.setAttribute("aria-hidden", "true");
     items.forEach(function (it) {
       var a = el("a", "app-wall__item");
-      a.href = "project.html?p=" + encodeURIComponent(it.slug);
+      a.href = projectHref(it.slug);
       a.setAttribute("aria-label", "Read the " + shortName(it.name) + " story");
       if (isDup) a.tabIndex = -1;
       var img = document.createElement("img");
@@ -1236,8 +1240,8 @@
             .map(function (p) {
               // "Seen: A Safe Space to Talk" reads as "Seen" in a chip.
               return (
-                '<a class="tech-tag stint__link" href="project.html?p=' +
-                encodeURIComponent(p.slug) +
+                '<a class="tech-tag stint__link" href="' +
+                projectHref(p.slug) +
                 '">' +
                 esc(String(p.name).split(":")[0]) +
                 "</a>"
@@ -1302,7 +1306,7 @@
           : "");
     }
 
-    var href = "project.html?p=" + encodeURIComponent(p.slug);
+    var href = projectHref(p.slug);
     var titleLink =
       '<a class="project-card__link" href="' +
       href +
@@ -1374,7 +1378,7 @@
     play: '<svg viewBox="0 0 512 512">' + PLAY_PATHS + "</svg>",
     code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4M15 8l4 4-4 4"/></svg>',
   };
-  // Small label for apps that aren't live in a store ("Discontinued", "Case study").
+  // Small label such as "Case study".
   function statusChip(p) {
     return has(p.status) ? '<span class="status-chip">' + esc(p.status) + "</span>" : "";
   }
@@ -1484,11 +1488,12 @@
   function renderProjects() {
     var root = $("[data-all-projects]");
     if (!root) return;
-    // Live apps get a full-width row each; apps with a status (pulled from the
-    // stores, case studies) drop to a compact archive grid below.
+    // Live apps get a full-width row each; archived ones and those with a
+    // status (case studies) drop to a compact archive grid below.
     var all = C.projects || [];
-    var live = all.filter(function (p) { return !has(p.status); });
-    var older = all.filter(function (p) { return has(p.status); });
+    function isOlder(p) { return p.archived || has(p.status); }
+    var live = all.filter(function (p) { return !isOlder(p); });
+    var older = all.filter(isOlder);
 
     var list = el("div", "case-list");
     live.forEach(function (p, i) {
@@ -1545,8 +1550,8 @@
     return art;
   }
 
-  /* ---------- home work slider ----------
-     A looping ring of project cards with its own physics, no native scroll.
+  /* ---------- card slider: home projects, project-page screens ----------
+     A looping ring of cards with its own physics, no native scroll.
      The rail holds a position x (px). Every card is placed by transform at
      its distance from x, wrapped around the ring, so it loops with no clones
      and no jump. Input:
@@ -1565,13 +1570,16 @@
     var prev = $("[data-work-prev]");
     var next = $("[data-work-next]");
     var live = !reducedMotion();
-    var cards = $all(".project-card", rail);
+    var CARD = ".project-card, .screen-slide";
+    var cards = $all(CARD, rail);
     if (!cards.length) return;
     function clamp(v, lo, hi) {
       return v < lo ? lo : v > hi ? hi : v;
     }
 
     var step = 1, ringLen = 1;
+    // How much smaller a side card is than the centre one.
+    var shrink = parseFloat(getComputedStyle(rail).getPropertyValue("--shrink")) || 0.1;
     var glares = [];
     var cardState = [];
     function adopt(c) {
@@ -1705,7 +1713,7 @@
           st.z = zStr;
           c.style.zIndex = zStr;
         }
-        var scale = 1 - 0.1 * depth * (1 - f);
+        var scale = 1 - shrink * depth * (1 - f);
         var op = 0.5 + 0.5 * f;
         if (!live) {
           c.style.transform = "translate3d(" + px.toFixed(2) + "px,0,0) scale(" + scale.toFixed(4) + ")";
@@ -1947,6 +1955,9 @@
     if (prev) prev.addEventListener("click", function () { stepBy(-1); });
     if (next) next.addEventListener("click", function () { stepBy(1); });
     rail.addEventListener("keydown", function (e) {
+      // Focus stays on the opened slide while the full-size viewer is up; its
+      // arrow keys belong to the viewer.
+      if (document.querySelector(".glightbox-container")) return;
       if (e.key === "ArrowRight") { e.preventDefault(); stepBy(1); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); stepBy(-1); }
     });
@@ -1964,7 +1975,7 @@
         }
         // A pointer click on a side card brings it to the centre instead of
         // opening it; keyboard activation (detail 0) still opens.
-        var c = e.target.closest(".project-card");
+        var c = e.target.closest(CARD);
         if (c && e.detail > 0 && !c.classList.contains("is-centre")) {
           e.preventDefault();
           e.stopPropagation();
@@ -1974,7 +1985,7 @@
       true,
     );
     rail.addEventListener("focusin", function (e) {
-      var c = e.target.closest(".project-card");
+      var c = e.target.closest(CARD);
       if (c && !c.classList.contains("is-centre")) bringToCentre(c);
     });
 
@@ -1982,7 +1993,7 @@
     if (live) {
       rail.addEventListener("pointermove", function (e) {
         if (e.pointerType !== "mouse" || drag.on) return;
-        var c = e.target.closest(".project-card");
+        var c = e.target.closest(CARD);
         var i = c ? cards.indexOf(c) : -1;
         if (i < 0 || !c.classList.contains("is-centre")) {
           m.tx = m.ty = 0;
@@ -2083,7 +2094,7 @@
     var out = [];
     if (has(p.appStore)) out.push("iPhone");
     if (has(p.playStore)) out.push("Android");
-    if (has(p.website)) out.push("Web");
+    if (p.webApp) out.push("Web");
     if (!out.length) return "";
     return (
       '<span class="case-status"><span class="case-status__dot"></span>Live on ' +
@@ -2092,41 +2103,26 @@
     );
   }
 
-  /* The hero frame takes the asset's own aspect ratio, clamped to a sane band
-     (0.72 — tall phone screenshot, 1.3 — landscape banner) so neither extreme
-     runs the layout.
-
-     The 1.3 ceiling exists for the side-by-side layout, where the shot sits
-     next to the text column and a very wide asset would leave the column
-     towering over it. Stacked (<= 767px) there is no column to match, and the
-     ceiling only bought a hard `object-fit: cover` crop: Launderland's cover
-     is a 2.05 store feature graphic, so a third of it — including the panel
-     that reads "Pay in the basket" — was cut off the right edge on every
-     phone. Below the stack breakpoint the asset runs at its own shape. */
+  /* The hero frame takes the asset's own aspect ratio, clamped so an extreme
+     one cannot run the layout: 0.72 is a tall phone screenshot, 2.1 a store
+     feature graphic. Every cover in the config sits inside the band, so none
+     of them is cropped. */
   var SHOT_AR_MIN = 0.72;
-  var SHOT_AR_MAX = 1.62;
-  var SHOT_AR_MAX_STACKED = 2.1;
+  var SHOT_AR_MAX = 2.1;
 
   function fitShot(scope) {
     var img = (scope || document).querySelector(".case-shot__img");
     if (!img) return;
-    var stacked = window.matchMedia("(max-width: 767px)");
     function apply() {
       if (!img.naturalWidth || !img.naturalHeight) return;
-      var frame = img.closest(".case-shot__frame");
-      if (!frame) return;
-      var max = stacked.matches ? SHOT_AR_MAX_STACKED : SHOT_AR_MAX;
       var r = Math.max(
         SHOT_AR_MIN,
-        Math.min(max, img.naturalWidth / img.naturalHeight),
+        Math.min(SHOT_AR_MAX, img.naturalWidth / img.naturalHeight),
       );
-      frame.style.aspectRatio = r.toFixed(3);
+      img.closest(".case-shot__frame").style.aspectRatio = r.toFixed(3);
     }
     if (img.complete) apply();
     else img.addEventListener("load", apply, { once: true });
-    // Crossing the breakpoint (rotation, a resized window) swaps the ceiling.
-    if (stacked.addEventListener) stacked.addEventListener("change", apply);
-    else if (stacked.addListener) stacked.addListener(apply);
   }
 
   /* `galleryFrame` picks the gallery presentation:
@@ -2152,24 +2148,19 @@
     return "iphone";
   }
 
-  /* The leading shots are fetched eagerly: they sit in the track's horizontal
-     overflow, where a lazy <img> never intersects the viewport and so decodes
-     late — after Swiper has already measured the slides. */
-  function shotHtml(src, name, mode, eager) {
-    // A shot is locked to --shot-w (at most 290px). The sizes hint lets the
-    // browser pick the tier closest to that: Swiper moves the track on the
-    // GPU, and the compositor scales layers bilinearly, so a source more than
-    // ~2x the drawn size aliases into jaggies on small UI text. The lightbox
-    // still opens the 1600 tier.
+  function shotCaption(p, i) {
+    return (p.captions || [])[i] || p.name + " screenshot " + (i + 1);
+  }
+  function shotHtml(src, alt, mode, eager) {
     var img =
       '<img src="' +
       esc(imgSrc(src, 800)) +
       '" srcset="' +
       esc(imgSrcset(src)) +
-      '" sizes="(max-width: 767px) 54vw, 290px" alt="' +
-      esc(name) +
-      ' screenshot" decoding="async" ' +
-      (eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') +
+      '" sizes="(max-width: 767px) 68vw, 330px" alt="' +
+      esc(alt) +
+      '" decoding="async" ' +
+      (eager ? 'fetchpriority="low"' : 'loading="lazy"') +
       " />";
     if (mode === "none")
       return '<figure class="shot shot--raw">' + img + "</figure>";
@@ -2189,229 +2180,18 @@
     );
   }
 
-  /* ========================================================================
-     GALLERY CAROUSEL
-     Swiper (CDN, UMD build) drives the track; GLightbox drives the full-size
-     viewer. Both are loaded in project.html — if either fails to load the
-     markup degrades to a plain scroll-snap strip and plain image links, so the
-     screens are always reachable.
-     ======================================================================== */
-
-  var CHEV_L =
-    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
-  var CHEV_R =
-    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
-  var ZOOM_ICON =
-    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6M11 8.4v5.2M8.4 11h5.2"/></svg>';
-
-  /* Swiper's loop wants slidesPerView + loopedSlides slides on hand before it
-     will wrap cleanly — with centeredSlides that works out near 1.5 viewports,
-     and a 4-6 shot gallery is short of it on a wide screen (the library falls
-     back to a broken half-loop and logs a warning). The set is repeated in the
-     markup until there are enough. The repeats are presentation only: the
-     lightbox is built from the unique list, so it still reads "3 of 5". */
-  var LOOP_MIN_SLIDES = 15;
-
-  // Portfolio motion (hero wall, work rail springs/tilt, carousel, lightbox)
+  // Portfolio motion (hero wall, work rail springs/tilt, lightbox)
   // stays active even when Windows/OS animation effects or battery saver sets
   // prefers-reduced-motion: reduce, otherwise the site reads as frozen.
   function reducedMotion() {
     return false;
   }
 
-  function carouselHtml(p) {
-    var mode = frameMode(p);
-    var n = p.gallery.length;
-    var reps = Math.max(1, Math.ceil(LOOP_MIN_SLIDES / n));
-
-    var slides = "";
-    for (var r = 0; r < reps; r++) {
-      slides += p.gallery
-        .map(function (g, i) {
-          // data-shot is the index in the *unique* gallery, so a repeat opens the
-          // same lightbox entry as the original.
-          return (
-            '<div class="swiper-slide carousel__slide">' +
-            // Without GLightbox this anchor is the fallback viewer, so it
-            // points at the same wide derivative the lightbox would open.
-            '<a class="carousel__open" href="' +
-            esc(imgSrc(g, IMG_WIDTHS[IMG_WIDTHS.length - 1])) +
-            '" data-shot="' +
-            i +
-            '" ' +
-            'aria-label="Open screen ' +
-            (i + 1) +
-            " of " +
-            n +
-            ' full size">' +
-            shotHtml(g, p.name, mode, r === 0 && i < 3) +
-            '<span class="carousel__zoom" aria-hidden="true">' +
-            ZOOM_ICON +
-            "</span>" +
-            "</a>" +
-            "</div>"
-          );
-        })
-        .join("");
-    }
-
-    /* The arrows overlay the track instead of sitting in the heading row: they
-       stay reachable at every width (the head pair was display:none under
-       768px, which left touch users with no visible control at all) and they
-       land on the same edges the fade masks already mark. */
-    var arrows =
-      '<button class="carousel__arrow carousel__arrow--prev" type="button" data-car-prev aria-label="Previous screens">' +
-      CHEV_L +
-      "</button>" +
-      '<button class="carousel__arrow carousel__arrow--next" type="button" data-car-next aria-label="Next screens">' +
-      CHEV_R +
-      "</button>";
-
-    return (
-      '<section class="section section--tight carousel" data-carousel>' +
-      '<div class="container">' +
-      '<div class="section__head reveal">' +
-      '<span class="eyebrow">Inside the app</span><h2>A look at every screen.</h2>' +
-      "</div>" +
-      "</div>" +
-      '<div class="carousel__frame reveal">' +
-      '<div class="swiper" data-swiper>' +
-      '<div class="swiper-wrapper">' +
-      slides +
-      "</div>" +
-      "</div>" +
-      arrows +
-      "</div>" +
-      "</section>"
-    );
-  }
-
-  function initCarousel(root, p) {
-    var car = $("[data-carousel]", root);
-    if (!car) return;
-    var node = $("[data-swiper]", car);
-    var shots = $all(".shot img", car);
-    var swiper = null;
-
-    initLightbox(car, p);
-
-    /* Raw (un-framed) shots used to be sized by their own decoded <img>, which
-       tied every slide width to a network round trip — and a slide parked in
-       the horizontal overflow never intersects the viewport, so its lazy <img>
-       stays 0x0 and Swiper measures a collapsed track (wrong snap points, wrong
-       arrow and dot state). The card ratio is now read once off the first
-       decoded shot and applied to all of them, so the geometry is known up
-       front and every slide has a width before it has pixels. */
-    function fitSlides() {
-      var img = shots[0];
-      if (!img || !img.naturalWidth || !img.naturalHeight) return;
-      var r = Math.max(
-        0.4,
-        Math.min(1.6, img.naturalWidth / img.naturalHeight),
-      );
-      car.style.setProperty("--shot-ar", r.toFixed(4));
-    }
-    fitSlides();
-
-    shots.forEach(function (img) {
-      if (img.complete) return;
-      img.addEventListener(
-        "load",
-        function () {
-          fitSlides();
-          if (swiper) swiper.update();
-        },
-        { once: true },
-      );
-    });
-
-    /* The gap between shots is a CSS token (--gap on .carousel) because the
-       stylesheet needs it to size the band and Swiper needs it as a number.
-       Reading it back here keeps one definition instead of two breakpoint
-       ladders that have to be remembered together. */
-    function gapPx() {
-      var v = parseFloat(getComputedStyle(car).getPropertyValue("--gap"));
-      return isNaN(v) ? 20 : v;
-    }
-
-    // No Swiper on the page (offline, blocked CDN): the CSS fallback turns the
-    // wrapper into a scroll-snap strip, so the shots stay browsable.
-    if (!node || typeof window.Swiper !== "function") {
-      car.classList.add("is-native");
-      return;
-    }
-
-    swiper = new window.Swiper(node, {
-      slidesPerView: "auto",
-      // One arrow press advances exactly one shot, so a click always maps to a
-      // single, predictable step rather than a jump of however many happen to
-      // fit the viewport.
-      slidesPerGroup: 1,
-      // The lead shot sits in the middle of the track with its neighbours
-      // peeking either side. Swiper derives its own centring offsets, so the
-      // old slidesOffsetBefore/After pair is gone — running both drifts them.
-      centeredSlides: true,
-      /* Endless in both directions, so the arrows never dead-end. Swiper 11's
-         loop reorders the real slides rather than cloning them, and the extra
-         margin covers the variable widths slidesPerView:"auto" produces. */
-      loop: true,
-      loopAdditionalSlides: 2,
-      spaceBetween: gapPx(),
-      grabCursor: true,
-      speed: reducedMotion() ? 0 : 380,
-      watchSlidesProgress: true,
-      watchOverflow: true,
-      // Snapped rather than free scrolling: the arrows and the track read off
-      // one snap grid, so a click always lands on a slide edge. Free momentum
-      // drifts off it and, with loop on, fights loopFix mid-glide.
-      threshold: 4,
-      resistanceRatio: 0.6,
-      keyboard: { enabled: true, onlyInViewport: true },
-      mousewheel: { forceToAxis: true, thresholdDelta: 8 },
-      a11y: {
-        enabled: true,
-        containerMessage: p.name + " screenshots",
-        prevSlideMessage: "Previous screens",
-        nextSlideMessage: "Next screens",
-      },
-      navigation: {
-        prevEl: $("[data-car-prev]", car),
-        nextEl: $("[data-car-next]", car),
-        disabledClass: "is-disabled",
-        lockClass: "is-locked",
-      },
-      on: {
-        // Edge state drives the fade masks.
-        init: reportState,
-        activeIndexChange: reportState,
-        progress: reportState,
-        resize: function (s) {
-          s.params.spaceBetween = gapPx();
-          s.update();
-        },
-      },
-    });
-
-    function reportState(s) {
-      // In loop mode neither edge is ever reached, so both fades stay lit —
-      // which is the truth: there is always more track in both directions.
-      car.classList.toggle("at-start", s.isBeginning);
-      car.classList.toggle("at-end", s.isEnd);
-      // Everything fits: the controls have nothing to do, so they go away.
-      car.classList.toggle(
-        "is-static",
-        s.isLocked || (s.isBeginning && s.isEnd),
-      );
-    }
-  }
-
   /* GLightbox handles full-size viewing: Esc, arrow keys, swipe, zoom and the
      focus handling all ship with it.
 
-     It is fed an explicit `elements` list built from the unique gallery rather
-     than left to collect `.glightbox` anchors off the DOM — the track repeats
-     the set to satisfy Swiper's loop, and DOM collection would turn 5 screens
-     into 15 lightbox entries. Each slide carries its index into that list.
+     It is fed an explicit `elements` list rather than left to collect anchors
+     off the DOM: the page shows four screens and the viewer holds them all.
 
      Without the library the anchors stay plain links to the image, which is a
      working fallback rather than a dead control. */
@@ -2425,25 +2205,45 @@
         return {
           href: imgSrc(g, IMG_WIDTHS[IMG_WIDTHS.length - 1]),
           type: "image",
-          description: "Screen " + (i + 1) + " of " + n,
+          alt: shotCaption(p, i),
+          description:
+            esc(shotCaption(p, i)) + " (" + (i + 1) + " of " + n + ")",
         };
       }),
       touchNavigation: true,
       loop: true,
       zoomable: true,
+      moreLength: 0, // whole caption on phones, no "See more"
       draggable: true,
       openEffect: reducedMotion() ? "none" : "zoom",
       closeEffect: reducedMotion() ? "none" : "fade",
       slideEffect: reducedMotion() ? "none" : "slide",
     });
 
-    $all("[data-shot]", scope).forEach(function (a) {
-      a.addEventListener("click", function (e) {
-        e.preventDefault();
-        lb.openAt(parseInt(a.getAttribute("data-shot"), 10) || 0);
-      });
+    lb.on("open", function () {
+      var dialog = document.getElementById("glightbox-body");
+      if (dialog) dialog.setAttribute("aria-label", p.name + " screenshots");
     });
-    scope.classList.add("has-lightbox");
+    // Back to the screen that was opened, not to the top of the page.
+    var opener = null;
+    lb.on("close", function () {
+      // The slider pads its ring with copies that are hidden from assistive
+      // tech; focus goes to the slider itself rather than into one of those.
+      var target =
+        opener && opener.closest('[aria-hidden="true"]')
+          ? opener.closest(".work-rail")
+          : opener;
+      if (target) target.focus({ preventScroll: true });
+    });
+
+    // Delegated, so the slider's copies open the viewer too.
+    scope.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-shot]");
+      if (!a) return;
+      e.preventDefault();
+      opener = a;
+      lb.openAt(parseInt(a.getAttribute("data-shot"), 10) || 0);
+    });
   }
 
   /* ========================================================================
@@ -2452,7 +2252,11 @@
   function renderProject() {
     var root = $("[data-project-root]");
     if (!root) return;
-    var slug = new URLSearchParams(window.location.search).get("p");
+    // project-<slug>.html names its project on <body>; project.html?p=<slug> is
+    // the old address and still works for links already out there.
+    var slug =
+      document.body.getAttribute("data-slug") ||
+      new URLSearchParams(window.location.search).get("p");
     var list = C.projects || [];
     var idx = -1;
     for (var i = 0; i < list.length; i++) {
@@ -2473,13 +2277,11 @@
     }
 
     var p = list[idx];
-    document.title = p.name + " — " + (C.name || "");
-    /* One HTML file serves every case study, so the head this page shipped
-       describes none of them. Search crawlers run this script and pick the
-       rewritten tags up; the social scrapers do not, which is why the static
-       og:* block stays generic rather than pretending to be per-project. */
+    document.title = p.name + " | " + (C.name || "");
+    /* project-<slug>.html already ships these, which is what the social
+       scrapers read. This covers the old ?p= address. */
     setMeta("description", p.description || p.tagline || "");
-    setCanonical("project.html?p=" + encodeURIComponent(p.slug || ""));
+    setCanonical(projectHref(p.slug));
     var cover = firstImage(p);
 
     // ---- hero ----
@@ -2565,82 +2367,166 @@
       "</div>" +
       "</div>";
 
-    // ---- challenge band ----
-    var challengeHtml = has(p.challenge)
-      ? '<section class="quote-band"><div class="container reveal"><span class="eyebrow">The hard part</span><blockquote>' +
-        esc(p.challenge) +
-        "</blockquote></div></section>"
-      : "";
-
-    // ---- features ----
-    var featuresHtml = "";
-    if (has(p.features)) {
-      featuresHtml =
-        '<section class="section"><div class="container">' +
-        '<div class="section__head reveal"><span class="eyebrow">What it does</span><h2>Everything it does, feature by feature.</h2></div>' +
-        '<div class="features-grid reveal">' +
-        p.features
-          .map(function (f) {
-            return (
-              '<div class="feature"><span class="pitch-check">' +
-              CHECK +
-              "</span><span>" +
-              esc(f) +
-              "</span></div>"
-            );
-          })
-          .join("") +
-        "</div>" +
-        "</div></section>";
+    // ---- the app at a glance: pitch, benefits and screens in one grid ----
+    function benefits(from, to) {
+      return (p.features || [])
+        .slice(from, to)
+        .map(function (f) {
+          return "<div><h3>" + esc(f.title) + "</h3><p>" + esc(f.text) + "</p></div>";
+        })
+        .join("");
     }
-
-    // ---- gallery ----
-    var galleryHtml = has(p.gallery) ? carouselHtml(p) : "";
-
-    // ---- pager ----
-    var prev = list[(idx - 1 + list.length) % list.length];
-    var next = list[(idx + 1) % list.length];
-    var pagerHtml =
-      list.length > 1
-        ? '<section class="section section--tight"><div class="container"><div class="pager">' +
-          '<a class="pager--prev" href="project.html?p=' +
-          encodeURIComponent(prev.slug) +
-          '"><span class="pager__label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Previous</span><span class="pager__name">' +
-          esc(prev.name) +
-          "</span></a>" +
-          '<a class="pager--next" href="project.html?p=' +
-          encodeURIComponent(next.slug) +
-          '"><span class="pager__label">Next <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="pager__name">' +
-          esc(next.name) +
-          "</span></a>" +
-          "</div></div></section>"
-        : "";
-
-    // ---- CTA ----
-    var ctaHtml =
-      '<section class="section section--tight"><div class="container"><div class="cta-panel reveal">' +
-      '<span class="eyebrow" style="justify-content:center">Your turn</span>' +
-      "<h2>Want something like this?</h2>" +
-      "<p class=\"lede\">Tell me what you're making. I'll come back with what it will take and the first big decision I'd settle.</p>" +
-      (has(C.email)
-        ? '<a class="btn btn--gold" href="mailto:' +
-          esc(C.email) +
-          '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg> Start a project</a>'
-        : "") +
+    var SHOWN = 4;
+    var gallery = p.gallery || [];
+    var total = gallery.length;
+    // Without GLightbox this is a plain link to the large image.
+    function shotLink(cls, i, eager) {
+      return (
+        '<a class="' +
+        cls +
+        '" href="' +
+        esc(imgSrc(gallery[i], 1600)) +
+        '" data-shot="' +
+        i +
+        '" aria-label="' +
+        esc(shotCaption(p, i)) +
+        ". Open screen " +
+        (i + 1) +
+        " of " +
+        total +
+        ' full size">' +
+        shotHtml(gallery[i], shotCaption(p, i), frameMode(p), eager)
+      );
+    }
+    function screen(i) {
+      if (i >= total) return "";
+      var more = i === Math.min(SHOWN, total) - 1 && total > SHOWN;
+      return (
+        shotLink(
+          "tile tile--screen tile--" +
+            frameMode(p) +
+            (i === 2 && total === 3 ? " tile--wide" : ""),
+          i,
+        ) +
+        (more
+          ? '<span class="tile__more">All ' + total + " screens</span>"
+          : "") +
+        "</a>"
+      );
+    }
+    var glanceHtml =
+      '<section class="glance"><div class="container">' +
+      '<div class="glance__grid">' +
+      '<div class="tile tile--pitch"><h2>' +
+      esc(p.story) +
+      "</h2></div>" +
+      '<div class="tile tile--pair">' +
+      benefits(0, 2) +
+      "</div>" +
+      screen(0) +
+      screen(1) +
+      screen(2) +
+      screen(3) +
+      '<div class="tile tile--list">' +
+      benefits(2) +
+      "</div>" +
       "</div></div></section>";
+
+    // ---- every screen, on the same slider as the home page's projects ----
+    function arrow(dir, label, path) {
+      return (
+        '<button class="work-nav__btn" type="button" data-work-' +
+        dir +
+        ' aria-label="' +
+        label +
+        '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+        path +
+        '"/></svg></button>'
+      );
+    }
+    var sliderHtml =
+      total &&
+      '<section class="screens"><div class="container screens__head">' +
+      "<h2>Inside the app</h2>" +
+      '<div class="work-controls" data-work-controls hidden>' +
+      arrow("prev", "Previous screen", "m14 6-6 6 6 6") +
+      arrow("next", "Next screen", "m10 6 6 6-6 6") +
+      "</div></div>" +
+      '<div class="work-rail" data-screens tabindex="0" role="region" aria-label="' +
+      esc(p.name) +
+      ' screens">' +
+      gallery
+        .map(function (g, i) {
+          return (
+            '<div class="screen-slide">' +
+            // Not lazy: the slides wait clipped off to the side, where a lazy
+            // image would only start loading once they sweep in.
+            shotLink("screen-slide__link", i, true) +
+            "</a></div>"
+          );
+        })
+        .join("") +
+      "</div></section>";
+
+    // ---- contact ----
+    var ctaHtml =
+      '<section class="case-cta"><div class="container"><div class="case-cta__inner">' +
+      "<div><h2>Hiring, or have an app to build?</h2>" +
+      "<p>Tell me about the role or the idea, and I'll tell you how I can help.</p></div>" +
+      '<div class="case-cta__actions">' +
+      (has(C.email)
+        ? '<a class="btn btn--gold" data-open-contact href="mailto:' +
+          esc(C.email) +
+          '">Let\'s talk</a>'
+        : "") +
+      (has(C.resumeUrl)
+        ? '<a class="btn btn--ghost" href="' +
+          esc(C.resumeUrl) +
+          '" target="_blank" rel="noopener">Download CV</a>'
+        : "") +
+      "</div></div></div></section>";
 
     root.innerHTML =
       '<section class="section--tight" style="padding-top:0">' +
       heroHtml +
       "</section>" +
-      galleryHtml +
-      challengeHtml +
-      featuresHtml +
-      pagerHtml +
-      ctaHtml;
+      glanceHtml +
+      (sliderHtml || "") +
+      ctaHtml +
+      '<section class="more"><div class="container"><h2>More work</h2><div class="more__grid" data-more></div></div></section>';
+
+    // The next three, on the same cards as the projects page.
+    for (var k = 1; k <= Math.min(3, list.length - 1); k++)
+      $("[data-more]", root).appendChild(projectCard(list[(idx + k) % list.length]));
+
+    // An unframed screen fills its tile, so the tile takes the asset's ratio.
+    $all(".tile--none img", root).forEach(function (img) {
+      function fit() {
+        img.closest(".tile").style.aspectRatio =
+          img.naturalWidth + " / " + img.naturalHeight;
+      }
+      if (img.complete && img.naturalWidth) fit();
+      else img.addEventListener("load", fit, { once: true });
+    });
 
     fitShot(root);
-    initCarousel(root, p);
+    if (!total) return;
+
+    // The slider's unframed slides share one ratio, read off the first screen.
+    // It is set on the rail so the copies initWorkRail adds inherit it.
+    var rail = $("[data-screens]", root);
+    var first = $("img", rail);
+    function fitSlides() {
+      rail.style.setProperty(
+        "--shot-ar",
+        first.naturalWidth + " / " + first.naturalHeight,
+      );
+    }
+    if (first.complete && first.naturalWidth) fitSlides();
+    else first.addEventListener("load", fitSlides, { once: true });
+
+    initLightbox(root, p);
+    initWorkRail(rail, total);
   }
 
   function storeBtn(kind, href) {

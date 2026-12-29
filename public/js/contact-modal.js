@@ -75,7 +75,7 @@
           "</div>" +
           '<p class="cm-error" id="cm-reach-err" data-cm-reacherror></p>' +
           '<div class="cm-field">' +
-            '<label for="cm-msg">What are you building? <span>(a few lines is plenty)</span></label>' +
+            '<label for="cm-msg">What do you have in mind? <span>(a few lines is plenty)</span></label>' +
             '<textarea id="cm-msg" name="message" placeholder="A booking app for barbershops. Customers pick a time, the shop confirms. I have the designs, nothing built yet." required aria-describedby="cm-msg-err"></textarea>' +
             '<p class="cm-error" id="cm-msg-err"></p>' +
           "</div>" +

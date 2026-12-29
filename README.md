@@ -14,7 +14,8 @@ subdirectory.
 public/            Everything that gets deployed
   index.html       Home
   projects.html    Project index
-  project.html     Project detail (reads ?p= from the query string)
+  project.html     Project detail shell (still answers the old ?p=<slug> links)
+  project-*.html   One page per project (generated, committed)
   config.js        All site content — copy, projects, testimonials, links
   styles/          CSS
   js/              JavaScript
@@ -41,7 +42,7 @@ of either can sit here without being staged.
 | --- | --- | --- |
 | `public/assets/img/` | screenshot masters | `tools/images/build.py` |
 | `public/assets/brand/` | the site's own colour and type tokens | `tools/brand/` |
-| `robots.txt`, `sitemap.xml` | the project list in `config.js` | `tools/seo/build.py` |
+| `project-*.html`, `assets/brand/og-*.jpg`, `robots.txt`, `sitemap.xml` | `project.html` and the project list in `config.js` | `tools/seo/build.py` |
 
 There is no build step at deploy time, so whatever is committed is exactly what
 ships. Anything regenerated has to be committed with the change that caused it.
@@ -68,15 +69,10 @@ block in the three HTML files and regenerating `sitemap.xml` and `robots.txt`.
 
 ### Search
 
-Case studies live behind a query string on one HTML file, so the sitemap lists
-each `project.html?p=<slug>` explicitly — there is no links-only route a
-crawler could follow to all of them. Regenerate it after adding or removing a
-project.
-
-Crawlers that run JavaScript also get a per-project `description` and
-`canonical`, rewritten by `js/main.js` as the case study renders. Social
-scrapers do not run scripts, so the static `og:*` tags stay generic on
-`project.html` rather than claiming to describe a specific app.
+Social scrapers do not run scripts, so each project has its own
+`project-<slug>.html` with its title, description and share image already in
+the head. Run `tools/seo/build.py` after editing a project or `project.html`,
+and commit what it writes, the sitemap included.
 
 ## Running locally
 
@@ -113,7 +109,7 @@ Two behaviours worth knowing on the Worker, both defaults of its static-asset
 handler rather than anything this repository sets:
 
 - Requests for `/foo.html` are 307-redirected to `/foo`. Query strings survive,
-  so `project.html?p=aklne` still resolves, but every internal link costs one
+  so old `project.html?p=aklne` links still resolve, but every internal link costs one
   extra round trip. GitHub Pages does not do this, so the same links cost
   nothing there.
 - Assets are served `cache-control: public, max-age=0, must-revalidate`, so

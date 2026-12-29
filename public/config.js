@@ -298,21 +298,27 @@ window.SITE_CONFIG = {
   // ---------------------------------------------------------------------------
   // PROJECTS
   // Every card is clickable and opens
-  // its own detail page (project.html?p=<slug>) with the full write-up + gallery.
+  // its own detail page (project-<slug>.html) with the full write-up + gallery.
+  // After adding, removing or editing a project, run: python tools/seo/build.py
+  // It writes those pages, their share-preview images and the sitemap.
   //
   //   name         Project name (heading)
-  //   slug         URL id for the detail page, e.g. "seen" → project.html?p=seen
+  //   slug         URL id for the detail page, e.g. "seen" → project-seen.html
   //                Must be unique. Lowercase, no spaces.
   //   tagline      One-line descriptor, shown in accent color
   //   role         What you did on the project, in plain words
   //   year         Year it went live, e.g. "2024" — leave "" to hide
   //   description  1-2 sentences: what the app does and who uses it
-  //   challenge    The specific HARD problem you solved, explained plainly
-  //   features     Bullet list of what the app does (shown on the detail page)
+  //   story        Why someone would want this app. Marketing copy about the
+  //                product, 2-3 sentences. No code talk, no "I built".
+  //   features     What people get from the app, six of { title, text }. The
+  //                first two sit under the pitch, the rest in the list.
   //   tech         Array of technology names shown as mono tags
   //   cover        Hero image shown on the card + detail page. Portrait or
   //                landscape both work. Leave "" to fall back to `mockup`.
   //   gallery      Array of screenshot paths shown in the detail-page gallery.
+  //   captions     One short line per gallery shot, in the same order. Shown in
+  //                the full-size viewer and used as its alt text.
   //   galleryFrame How those gallery shots are presented:
   //                  "iphone" (default) — full iPhone mockup: bezel, Dynamic
   //                                       Island, side buttons. For raw
@@ -325,6 +331,8 @@ window.SITE_CONFIG = {
   //                One of: "chat" | "call" | "tasks" | "feed".
   //   github       GitHub repo URL — leave "" to hide
   //   website      Live product/website URL — leave "" to hide
+  //   webApp       Set true when `website` is the product itself, not a page about
+  //                it. Adds "Web" to the "Live on" line.
   //   playStore    Play Store URL — leave "" to hide
   //   appStore     App Store URL — leave "" to hide
   //   metrics      Social-proof stats. Array of { icon, value, label } —
@@ -335,8 +343,9 @@ window.SITE_CONFIG = {
   //                hero app wall. Does not affect Work grid / featured order.
   //   heroWall     Set false to keep this app out of the hero wall entirely.
   //                Defaults to true. The app still appears in the Work grid.
-  //   status       Optional label for apps not live in a store, e.g.
-  //                "Discontinued" or "Case study". Leave off for live apps.
+  //   status       Optional label shown on the card, e.g. "Case study". Also
+  //                lists the project under "Older work" on the projects page.
+  //   archived     Set true to list it there without any label.
   // ---------------------------------------------------------------------------
   projects: [
     {
@@ -346,20 +355,34 @@ window.SITE_CONFIG = {
       role: "Built the features, made it fast, and took it to both stores",
       year: "2024",
       description:
-        "Watch a short food video, filter recipes by calories, then cook the dish yourself or find the restaurant in Egypt that makes it, call them, get directions, or order through your usual delivery app.",
-      challenge:
-        "The app had to join four things that normally live in separate apps: a video feed, recipes, restaurant listings, and delivery. Tapping a dish inside a video has to land you on that restaurant's page with its menu, branches, and reviews already there. I built that whole path and kept the video feed scrolling smoothly on cheap Android phones and slow connections.",
+        "What should we eat today? Aklne answers it. Watch a short food video, then cook the dish at home or find the restaurant in Egypt that makes it.",
+      story:
+        "Food ideas, recipes, restaurants and delivery usually mean four different apps. Aklne brings them together. Spot a dish you like, and the recipe or a nearby restaurant that serves it is one tap away.",
       features: [
-        "Short food videos: recipes, restaurant reviews, and kitchen tricks",
-        "Chef and food blogger profiles, with their videos and recipes",
-        "Restaurant pages with the menu, every branch, and directions",
-        "Call the restaurant, or order through the delivery app you already use",
-        "Restaurants near you across Cairo and Alexandria",
-        "Pick a recipe's ingredients and send the shopping list to WhatsApp",
-        "Filter recipes by calories",
-        "Search by name, area, or type of food",
-        "Today's offers and hand-picked restaurants on the home screen",
-        "Read and write reviews, or suggest a restaurant that's missing",
+        {
+          title: "Recipes you can follow",
+          text: "Clear steps, with calories and nutrition facts for every dish.",
+        },
+        {
+          title: "Short food videos",
+          text: "Recipes, restaurant reviews, and kitchen tricks, one swipe after another.",
+        },
+        {
+          title: "Food that fits you",
+          text: "Filter by diet, calories, or type of cuisine.",
+        },
+        {
+          title: "Restaurants nearby",
+          text: "The menu, every branch, reviews, and directions on one page.",
+        },
+        {
+          title: "Order your way",
+          text: "Call the restaurant, or use the delivery app you already have.",
+        },
+        {
+          title: "Shopping list, sorted",
+          text: "Pick a recipe's ingredients and send the list to WhatsApp.",
+        },
       ],
       tech: [
         "Flutter",
@@ -372,11 +395,18 @@ window.SITE_CONFIG = {
       ],
       cover: "assets/projects/Aklne/cover.png",
       gallery: [
-        "assets/projects/Aklne/1.png",
         "assets/projects/Aklne/2.png",
         "assets/projects/Aklne/3.png",
-        "assets/projects/Aklne/4.png",
         "assets/projects/Aklne/5.png",
+        "assets/projects/Aklne/4.png",
+        "assets/projects/Aklne/1.png",
+      ],
+      captions: [
+        "Swipe through dishes, then cook it or order it",
+        "Find a restaurant by budget, popularity, or style",
+        "Every recipe comes with its nutrition facts",
+        "Filter by diet, calories, and cuisine",
+        "Not sure what to eat? Start here",
       ],
       galleryFrame: false,
       mockup: "feed",
@@ -397,17 +427,34 @@ window.SITE_CONFIG = {
       role: "Mobile app, web app and admin dashboard, as part of the team",
       year: "2026",
       description:
-        "A staffing marketplace for Austria. A company posts how many people it needs, where, and for how long. Verified staffing agencies reply with a price, and the company picks who to talk to. On iPhone, Android, and the web.",
-      challenge:
-        "One marketplace, three places to use it: the phone app, the web app, and the dashboard the team uses to check agencies and keep things fair. A request posted on the web lands on an agency's phone, offers and chats stay in step everywhere, and an agency only pays once a company actually wants to talk. I worked across all three, then tested the app and took it through store release.",
+        "A staffing marketplace for Austria. Companies say who they need, where, and for how long. Verified agencies reply with a price, and the company picks who to talk to. On iPhone, Android, and the web.",
+      story:
+        "Finding staff usually means calling agencies one by one and waiting to hear back. With rqwire, one request reaches verified agencies, their offers come back side by side, and the company chooses who to talk to.",
       features: [
-        "Post a request: the job, the place, the dates, and how many people",
-        "Verified agencies see matching requests and send a price",
-        "Compare offers side by side, with the price shown up front",
-        "The chat opens once the agency pays to unlock it",
-        "Every request, offer, and deadline tracked in one place",
-        "Alerts for new requests, offers, and messages",
-        "In German and English",
+        {
+          title: "Post once",
+          text: "Say what the job is, where, when, and how many people.",
+        },
+        {
+          title: "Verified agencies",
+          text: "Agencies are checked first, then see the requests that match them.",
+        },
+        {
+          title: "Direct chat",
+          text: "Pick an offer and talk to the agency inside the app.",
+        },
+        {
+          title: "Clear prices",
+          text: "Every offer shows its rate up front, so comparing is easy.",
+        },
+        {
+          title: "Everything on track",
+          text: "Requests, offers, and deadlines together in one view.",
+        },
+        {
+          title: "German and English",
+          text: "Use the app in the language you work in.",
+        },
       ],
       tech: [
         "Flutter",
@@ -426,10 +473,18 @@ window.SITE_CONFIG = {
         "assets/projects/Rqwire/4.png",
         "assets/projects/Rqwire/5.png",
       ],
+      captions: [
+        "Agencies see new requests that match what they offer",
+        "Companies follow every open request at a glance",
+        "Browse the marketplace and send an offer",
+        "Compare offers with the hourly rate up front",
+        "Every request, offer, and deadline in one view",
+      ],
       galleryFrame: false,
       mockup: "feed",
       github: "",
       website: "https://www.rqwire-talents.at/",
+      webApp: true,
       playStore:
         "https://play.google.com/store/apps/details?id=org.SOfCO.rqwire.Talents",
       appStore: "https://apps.apple.com/at/app/rqwire-talents/id6846435543",
@@ -442,14 +497,34 @@ window.SITE_CONFIG = {
       role: "App developer",
       year: "2024",
       description:
-        "An anonymous place to talk out loud and be heard by trained listeners. Arabic first, live on iPhone and Android.",
-      challenge:
-        "The phone had to ring like a real call on both iPhone and Android, even with the app closed. The moment it's answered, you're in a live conversation with a real person.",
+        "A safe place to say it out loud. Pick a trained listener, stay anonymous, and start talking in seconds. Arabic first, on iPhone and Android.",
+      story:
+        "Some things are easier to tell someone who doesn't know you. Seen connects you with a real person who speaks your dialect and relates to what you're going through. No camera, no real name, no booking.",
       features: [
-        "Anonymous voice calls with trained listeners",
-        "Rings like a normal call on iPhone and Android",
-        "Matched with a listener who speaks your dialect",
-        "Simple reporting to keep people safe",
+        {
+          title: "Fully anonymous",
+          text: "Voice only, with a nickname. Nobody sees your face or your name.",
+        },
+        {
+          title: "Trained listeners",
+          text: "Real people who learned how to listen without judging.",
+        },
+        {
+          title: "No booking",
+          text: "Open the app and start a session in seconds.",
+        },
+        {
+          title: "Someone who gets it",
+          text: "Choose by language, dialect, age, or topic.",
+        },
+        {
+          title: "Rings like a real call",
+          text: "Listeners get a normal incoming call, even with the app closed.",
+        },
+        {
+          title: "Safe by design",
+          text: "Simple reporting keeps the space kind for everyone.",
+        },
       ],
       tech: [
         "Flutter",
@@ -460,12 +535,20 @@ window.SITE_CONFIG = {
       ],
       cover: "assets/projects/Seen/cover.png",
       gallery: [
-        "assets/projects/Seen/1.png",
         "assets/projects/Seen/2.png",
         "assets/projects/Seen/3.png",
         "assets/projects/Seen/4.png",
         "assets/projects/Seen/5.png",
         "assets/projects/Seen/6.png",
+        "assets/projects/Seen/1.png",
+      ],
+      captions: [
+        "Browse trained listeners and call one right away",
+        "A nickname is all you need",
+        "Join to talk, or join to listen",
+        "Find a listener by language, age, or topic",
+        "Listeners accept calls and take short courses",
+        "A safe space to be heard, anytime",
       ],
       galleryFrame: false,
       mockup: "call",
@@ -483,14 +566,34 @@ window.SITE_CONFIG = {
       role: "App developer",
       year: "",
       description:
-        "A platform that makes health care easy to reach. Browse and buy medical services and products from a checked network of providers, right in the app.",
-      challenge:
-        "Turning a huge network of providers into something you can actually shop: clinic pages with real ratings, offers and vouchers side by side, prices with nothing hidden, and live tracking once you've paid.",
+        "Clinics, offers, and medical services in Saudi Arabia, gathered in one app. Compare prices, read reviews, and buy what you need in a few taps.",
+      story:
+        "Choosing a clinic often means guessing the price. Sehatak shows it up front, next to ratings, reviews and current offers, so people can choose care with confidence.",
       features: [
-        "Browse health services and products from trusted providers",
-        "Compare offers and vouchers against your budget",
-        "Clinic profiles with ratings and reviews",
-        "Buy in the app and follow your order",
+        {
+          title: "Offers near you",
+          text: "Current deals close by, with the saving shown clearly.",
+        },
+        {
+          title: "Trusted providers",
+          text: "Clinics and hospitals from a checked network.",
+        },
+        {
+          title: "Compare first",
+          text: "Put offers side by side and pick the one that fits your budget.",
+        },
+        {
+          title: "Real reviews",
+          text: "Clinic pages with ratings from other patients.",
+        },
+        {
+          title: "Pay in the app",
+          text: "Buy a voucher, then show its code at the clinic.",
+        },
+        {
+          title: "Orders in one place",
+          text: "See what is active, what is used, and when it expires.",
+        },
       ],
       tech: ["Flutter", "REST APIs", "Payments", "Push Notifications"],
       cover: "assets/projects/Sehatak/cover.png",
@@ -499,6 +602,12 @@ window.SITE_CONFIG = {
         "assets/projects/Sehatak/New - Clinic Profile - Ratings.png",
         "assets/projects/Sehatak/New - Detailed Voucher.png",
         "assets/projects/Sehatak/New - Active Orders Page.png",
+      ],
+      captions: [
+        "Clinics, specialties, and nearby offers on one screen",
+        "Clinic profiles with ratings and reviews",
+        "See the price and the discount before you buy",
+        "Your vouchers, ready to show at the clinic",
       ],
       galleryFrame: "iphone",
       mockup: "feed",
@@ -517,15 +626,34 @@ window.SITE_CONFIG = {
       role: "App developer",
       year: "2024",
       description:
-        "Tyres, batteries, oils and filters ordered from your phone and fitted wherever the car is parked. Type in the plate and the app already knows what fits it. On iPhone and Android.",
-      challenge:
-        "The team was paying for ads on six different platforms with no idea which ones were working. I wired the app so every install, sign-up and sale reports back — now they can see which campaign brought each customer and what that customer cost, and move the budget to what actually sells.",
+        "Tyres, batteries, oils, and filters, ordered from your phone and fitted wherever the car is parked. Type in the plate and the app shows what fits. On iPhone and Android.",
+      story:
+        "A flat battery or a worn tyre can cost you half a day at the workshop. Zurex brings the workshop to the car: the right part, a clear price, and someone to fit it.",
       features: [
-        "Type your plate and see only the parts that fit",
-        "Tyres, batteries, oils and filters, all under warranty",
-        "Fitted where the car is, around the clock",
-        "Pay now or split it over monthly instalments",
-        "Every sale traced back to the ad that brought it",
+        {
+          title: "Parts you can trust",
+          text: "Tyres, batteries, oils, and filters, all under warranty.",
+        },
+        {
+          title: "Fitted where you are",
+          text: "A technician comes to the car, around the clock.",
+        },
+        {
+          title: "Just type the plate",
+          text: "The app shows only the parts that fit your car.",
+        },
+        {
+          title: "Your garage",
+          text: "Keep every car you own saved in one place.",
+        },
+        {
+          title: "Pay in instalments",
+          text: "Pay now, or split the price over a few months.",
+        },
+        {
+          title: "Marketing that adds up",
+          text: "The business sees which ad brought each sale.",
+        },
       ],
       tech: [
         "Flutter",
@@ -546,6 +674,14 @@ window.SITE_CONFIG = {
         "assets/projects/Zurex/5.png",
         "assets/projects/Zurex/6.png",
       ],
+      captions: [
+        "Tyres, batteries, and oils, around the clock",
+        "Browse parts by type, with clear prices",
+        "Full product details, with monthly instalments",
+        "Save every car you own",
+        "Wallet, language, and support in one place",
+        "Sign in with a phone number, or look around as a guest",
+      ],
       galleryFrame: "plain",
       mockup: "feed",
       github: "",
@@ -553,7 +689,7 @@ window.SITE_CONFIG = {
       playStore:
         "https://play.google.com/store/apps/details?id=com.aczurex.app",
       appStore: "https://apps.apple.com/sa/app/zurex/id6642669628",
-      metrics: [],
+      metrics: [{ icon: "download", value: "10k+", label: "Downloads" }],
     },
     {
       name: "Launderland",
@@ -562,14 +698,34 @@ window.SITE_CONFIG = {
       role: "App developer",
       year: "",
       description:
-        "Laundry without leaving home. A driver collects your clothes and brings them back clean — the whole thing handled for you.",
-      challenge:
-        "Keeping everyone honest from pickup to doorstep: book a pickup, price the order piece by piece so there are no surprises, and follow it live through washing, ready, and delivered — with the driver and the customer looking at the same status.",
+        "Laundry day, handled. A driver collects your clothes in Cairo and brings them back clean, while you get on with your day.",
+      story:
+        "Nobody looks forward to laundry day. Launderland takes it off the list: book from the sofa, hand the bag to the driver, and get everything back clean, in as little as three hours.",
       features: [
-        "Book a pickup for a time that suits you",
-        "A clear price for every item before you pay",
-        "Live status from pickup to delivery",
-        "The driver and you see the same thing",
+        {
+          title: "As fast as you need",
+          text: "Next day, same day, or within three hours.",
+        },
+        {
+          title: "Pickup on your time",
+          text: "Choose when the driver comes to the door.",
+        },
+        {
+          title: "No surprises",
+          text: "See the full price before you confirm.",
+        },
+        {
+          title: "By piece or by basket",
+          text: "Pay for a single shirt or a whole load.",
+        },
+        {
+          title: "Follow the order",
+          text: "Know where it is, from pickup to delivery.",
+        },
+        {
+          title: "More than laundry",
+          text: "Carpets, furniture, ironing, and car washing too.",
+        },
       ],
       tech: ["Flutter", "REST APIs", "Push Notifications", "Maps"],
       cover: "assets/projects/Launderland/cover.png",
@@ -578,6 +734,12 @@ window.SITE_CONFIG = {
         "assets/projects/Launderland/02.png",
         "assets/projects/Launderland/03.png",
         "assets/projects/Launderland/04.png",
+      ],
+      captions: [
+        "Pickup and delivery across Cairo",
+        "From laundry to carpets, furniture, and cars",
+        "Next day, same day, or within three hours",
+        "Pay by basket size",
       ],
       galleryFrame: false,
       mockup: "tasks",
@@ -594,16 +756,36 @@ window.SITE_CONFIG = {
       tagline: "Everything for your sports team",
       role: "Sole developer — first design to launch",
       year: "2024",
-      status: "No longer in stores",
+      archived: true,
       description:
-        "One place for a sports team to talk, plan matches, and keep everyone in the loop. It started as a simple design and grew into a full app on iPhone and Android.",
-      challenge:
-        "Team chat carrying text, photos, video, and voice notes. Coaches add a whole squad at once from a single file instead of typing names one by one. With that much inside, everything still has to be easy to find.",
+        "One place for clubs, teams, and families to chat, plan matches, and turn up at the right place on time.",
+      story:
+        "Club life tends to run on scattered group chats and someone asking what time the game starts. FollowOn puts the chat, the schedule and the directions together, so players, parents and coaches share one plan.",
       features: [
-        "Team chat with text, photos, video, and voice notes",
-        "Add a whole squad at once from one file",
-        "Plan and keep track of matches and events",
-        "Easy to move around, even with a lot inside",
+        {
+          title: "One schedule",
+          text: "Matches, training, and social events, all together.",
+        },
+        {
+          title: "Team chat",
+          text: "Text, photos, video, and voice notes in one thread.",
+        },
+        {
+          title: "Directions included",
+          text: "Open any event and get a map to the ground.",
+        },
+        {
+          title: "The whole family",
+          text: "Every team your kids play for, in one app.",
+        },
+        {
+          title: "Local clubs",
+          text: "Follow the clubs and communities around you.",
+        },
+        {
+          title: "Quick setup",
+          text: "Add a whole squad at once from a single file.",
+        },
       ],
       tech: [
         "Flutter",
@@ -621,6 +803,14 @@ window.SITE_CONFIG = {
         "assets/projects/FollowOn/iPhone 6.7 inches/5.jpg",
         "assets/projects/FollowOn/iPhone 6.7 inches/6.jpg",
       ],
+      captions: [
+        "Your teams and next events on the home screen",
+        "Every team your family plays for, in one list",
+        "Follow local clubs and communities",
+        "Directions to every game and training session",
+        "All upcoming events in one schedule",
+        "Team chat that keeps everyone in the loop",
+      ],
       galleryFrame: false,
       mockup: "chat",
       github: "",
@@ -633,16 +823,36 @@ window.SITE_CONFIG = {
       tagline: "The official conference app",
       role: "App developer",
       year: "2024",
-      status: "No longer in stores",
+      archived: true,
       description:
-        "The official app for the INSRC 2024 conference: the full schedule, who's exhibiting, and maps of the venue.",
-      challenge:
-        "A proper companion for the day itself: maps you can move around, a schedule that stays current, and an easy way to find the people you came to meet.",
+        "The official app of the 2024 International Search and Rescue Conference and Exhibition in Abu Dhabi: the agenda, the speakers, the exhibitors, and the floor plan.",
+      story:
+        "A big event is easy to get lost in. This app puts the whole conference in a visitor's hand: what's on next, who to meet, and where to find them.",
       features: [
-        "The full schedule, session by session",
-        "Every exhibitor and what they do",
-        "Venue maps you can explore",
-        "Built for meeting people on site",
+        {
+          title: "Who's there",
+          text: "Exhibitors, speakers, and sponsors in one directory.",
+        },
+        {
+          title: "The full agenda",
+          text: "Every session, so visitors can plan their day.",
+        },
+        {
+          title: "Floor plan",
+          text: "A map of the exhibition to find any stand.",
+        },
+        {
+          title: "Getting there",
+          text: "Hotels, parking, and the way to the venue.",
+        },
+        {
+          title: "Register in the app",
+          text: "Sign up without leaving your phone.",
+        },
+        {
+          title: "Take it with you",
+          text: "Photos, media, and downloads from the event.",
+        },
       ],
       tech: [
         "Flutter",
@@ -659,6 +869,13 @@ window.SITE_CONFIG = {
         "assets/projects/INSRC/04.png",
         "assets/projects/INSRC/05.png",
       ],
+      captions: [
+        "The dates and the venue, front and centre",
+        "Highlights from the 2022 edition",
+        "What was planned for 2024",
+        "What the conference is about",
+        "Speakers, exhibitors, hotels, and parking in one menu",
+      ],
       galleryFrame: false,
       mockup: "feed",
       github: "",
@@ -669,19 +886,39 @@ window.SITE_CONFIG = {
       name: "Flutter Commerce",
       slug: "flutter-commerce",
       heroWall: false,
-      tagline: "An online shop in your pocket",
+      tagline: "A complete shop in your pocket",
       role: "App developer",
       year: "2023",
       status: "Case study",
       description:
-        "A shopping app built on an existing online store: browse, search, fill a basket, check out, and pay.",
-      challenge:
-        "Connecting the app to the online store so the whole journey works: catalogue, basket, checkout, payment, and a notification every time the order moves.",
+        "A full shopping app for an existing online store. Browse the collections, pick a size and colour, save favourites, pay, and follow the order, all from the phone.",
+      story:
+        "A shop in a browser tab is easy to close and forget. An app keeps the store on the home screen, remembers what shoppers love, and brings them back when their order moves. It runs on the store's existing catalogue, so there is no second shop to look after.",
       features: [
-        "Browse, search, and filter products",
-        "Basket, checkout, and payment",
-        "Notifications when your order changes",
-        "A smooth, animated storefront",
+        {
+          title: "Easy to browse",
+          text: "Shop by category, then search, filter, and sort.",
+        },
+        {
+          title: "A home screen that sells",
+          text: "New collections, sales, and popular items up front.",
+        },
+        {
+          title: "Rich product pages",
+          text: "Photos, sizes, colours, and a clear price.",
+        },
+        {
+          title: "Favourites",
+          text: "Save it for later and add it to the bag in one tap.",
+        },
+        {
+          title: "Smooth checkout",
+          text: "From bag to payment in one simple flow.",
+        },
+        {
+          title: "Orders and updates",
+          text: "Every order by status, with a notification when it moves.",
+        },
       ],
       tech: [
         "Flutter",
@@ -695,9 +932,13 @@ window.SITE_CONFIG = {
         "assets/projects/E-commerce/1.png",
         "assets/projects/E-commerce/2.png",
         "assets/projects/E-commerce/3.png",
-        "assets/projects/E-commerce/4.png",
       ],
-      galleryFrame: "iphone",
+      captions: [
+        "New collections and offers on the home screen",
+        "Favourites, one tap from the bag",
+        "Browse a category, then filter and sort",
+      ],
+      galleryFrame: "plain",
       mockup: "feed",
       github: "",
       playStore: "",

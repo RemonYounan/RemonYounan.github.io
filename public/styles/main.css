@@ -339,6 +339,9 @@ em.accent, .accent { color: var(--accent); font-style: normal; }
 }
 .nav__menu a:hover { background: var(--tile); }
 .nav__menu .btn { margin-top: 8px; }
+/* The link rules above outrank .btn--gold, which left the label unreadable. */
+.nav__menu .btn--gold { color: var(--accent-ink); }
+.nav__menu .btn--gold:hover { background: var(--accent-hover); }
 
 /* ---------- Hero ---------- */
 .hero { overflow: hidden; }
@@ -1411,7 +1414,8 @@ html[data-theme="dark"] .project-card__glare {
   gap: 24px;
 }
 .projects-grid .project-card__body { padding: 20px 22px 22px; gap: 4px; }
-.projects-grid .project-card__media .status-chip {
+.projects-grid .project-card__media .status-chip,
+.more__grid .project-card__media .status-chip {
   position: absolute;
   top: 14px;
   left: 14px;
@@ -1741,6 +1745,12 @@ html[data-theme="dark"] .project-card__glare {
   letter-spacing: -.01em;
 }
 
+.cover-fallback {
+  border: 1px solid var(--gold-edge);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+}
 /* Case-study shot — presented flush. The asset fills its frame edge to edge
    (no padding, no letterbox), the frame takes the asset's own aspect ratio via
    fitShot(), and the only chrome is a hairline plus the page shadow. */
@@ -1754,7 +1764,6 @@ html[data-theme="dark"] .project-card__glare {
   position: relative;
   display: block;
   aspect-ratio: 4 / 5;
-  min-height: 300px;
   max-height: min(76vh, 720px);
   /* A guard, not the sizing rule: nothing should make the height definite
      again (see .case-hero .case-shot above), but if anything does, the frame
@@ -1801,200 +1810,107 @@ html[data-theme="dark"] .project-card__glare {
 }
 .cover-fallback__tags { display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* Challenge pull-quote band */
-.quote-band {
-  background: var(--panel);
-  color: var(--panel-ink);
-  padding: clamp(64px, 9vw, 110px) 0;
-  transition: background-color .25s;
+/* The app at a glance: pitch, benefits and screens share one grid of four
+   columns. The screens are two rows tall and set the row height; the text tiles
+   stretch to match, so nothing floats in empty space. */
+.glance { padding-bottom: clamp(56px, 7vw, 96px); }
+.glance__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
 }
-.quote-band .eyebrow { color: var(--panel-muted); }
-.quote-band .eyebrow::before { background: var(--panel-accent); }
-.quote-band blockquote {
-  margin-top: 24px;
-  font-family: var(--font-display);
+.tile { border-radius: var(--r-md); min-width: 0; }
+.tile--pitch, .tile--pair, .tile--list { grid-column: span 2; padding: clamp(22px, 2.6vw, 34px); }
+.tile--pitch { background: var(--panel); color: var(--panel-ink); display: flex; align-items: center; }
+.tile--pitch h2 {
+  font-size: clamp(1.25rem, 1.9vw, 1.6rem);
   font-weight: 500;
-  font-size: clamp(1.35rem, 2.6vw, 2.05rem);
   line-height: 1.32;
   letter-spacing: -.012em;
-  max-width: 30em;
   text-wrap: pretty;
 }
+.tile--pair, .tile--list { background: var(--card); border: 1px solid var(--border); }
+/* Explicit places: pitch over pair on the left with two tall screens beside
+   them, then the mirror of it underneath. */
+.tile--pitch { grid-row: 1; grid-column: 1 / 3; }
+.tile--pair { grid-row: 2; grid-column: 1 / 3; }
+.tile--screen { grid-row: span 2; }
+.tile--list { grid-row: 3 / 5; grid-column: 3 / 5; }
+.tile--pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(22px, 2.6vw, 34px); align-content: center; }
+.tile--list { display: grid; align-items: center; padding-block: 8px; }
+.tile--list > div { padding-block: 18px; }
+.tile--list > div + div { border-top: 1px solid var(--border); align-self: stretch; display: grid; align-content: center; }
+.tile h3 { font-size: 20px; font-weight: 500; line-height: 1.25; letter-spacing: -.015em; }
+.tile p { margin-top: 7px; color: var(--muted); font-size: 16px; line-height: 1.5; text-wrap: pretty; }
 
-/* Features */
-.features-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; }
-.feature {
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  padding: 17px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 16px;
-  line-height: 1.55;
-}
-.feature .pitch-check { margin-top: 2px; }
-
-/* ---------- Gallery carousel (Swiper) ----------
-   Swiper owns the motion; everything below is presentation.
-
-   One source for the track geometry. `--gap` is read back by Swiper through
-   spaceBetween, so the CSS and the JS cannot drift; `--peek` is how much of
-   each neighbouring shot shows past the centred one. */
-.carousel {
-  --shot-w: clamp(210px, 21vw, 290px);
-  --gap: 20px;
-  --peek: .30;
-  --lane: 74px;
-}
-
-/* The band holds the centre shot, one full neighbour either side, then a
-   --peek slice of the next — five slides across, which is the wide layout the
-   gallery had before. The slice used to be whatever pixels happened to be
-   left over (44px, 16% of a shot) and the fade mask was also 44px, so the
-   cropped shot sat entirely behind the gradient. Deriving the band from the
-   shot width instead makes that slice a number you set, not a remainder. */
-.carousel__frame {
-  --track: calc(var(--shot-w) * (3 + 2 * var(--peek)) + 4 * var(--gap));
+.tile--screen {
   position: relative;
-  width: min(100% - 48px, calc(var(--track) + 2 * var(--lane)));
-  margin-inline: auto;
-  padding-inline: var(--lane);
-}
-/* Fades sit on the track's own edges (inside the arrow lanes) so the cut-off
-   is soft. Kept well under the width of the cropped slice so it veils that
-   shot rather than erasing it. In loop mode neither end is ever reached, so
-   both stay lit — which is true: there is always more track either way. */
-.carousel__frame::before,
-.carousel__frame::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 30px;
-  pointer-events: none;
-  z-index: 2;
-  opacity: 1;
-  transition: opacity .25s var(--ease);
-}
-.carousel__frame::before { left: var(--lane);  background: linear-gradient(90deg, var(--bg), transparent); }
-.carousel__frame::after  { right: var(--lane); background: linear-gradient(270deg, var(--bg), transparent); }
-.carousel.at-start .carousel__frame::before,
-.carousel.at-end .carousel__frame::after,
-.carousel.is-static .carousel__frame::before,
-.carousel.is-static .carousel__frame::after { opacity: 0; }
-
-/* Vertical padding leaves room for the hover lift and the phone shadow. */
-.carousel .swiper { padding: 14px 0 26px; }
-.carousel .swiper-slide {
-  width: auto;          /* slidesPerView: "auto" — the shot sets the width */
-  height: auto;
-  display: flex;
-  align-items: center;
-}
-
-/* The whole shot is the control — a click opens it full size. */
-.carousel__open {
-  position: relative;
-  display: block;
-  border-radius: var(--r-md);
-  text-decoration: none;
-  transition: transform .3s var(--ease);
-}
-.carousel__open:hover { transform: translateY(-6px); }
-/* The centred shot is the one being shown; its neighbours step back so the
-   eye lands on it. Opacity, not scale: scaling a raster on the GPU blurs it. */
-.carousel .carousel__open { transition: transform .3s var(--ease), opacity .4s var(--ease); }
-.carousel .swiper-initialized .swiper-slide:not(.swiper-slide-active) .carousel__open { opacity: .5; }
-.carousel .swiper-initialized .swiper-slide:not(.swiper-slide-active) .carousel__open:hover,
-.carousel .swiper-initialized .swiper-slide:not(.swiper-slide-active) .carousel__open:focus-visible { opacity: .85; }
-.carousel__open:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
-.swiper-grabbing .carousel__open { transform: none; }
-
-.carousel__zoom {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  z-index: 1;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 6px 18px -6px rgb(0 0 0 / .5);
-  opacity: 0;
-  transform: scale(.8);
-  transition: opacity .22s var(--ease), transform .22s var(--ease);
+  overflow: hidden;
+  aspect-ratio: 9 / 19.5;
+  background: var(--tile);
+  container-type: inline-size;
+  align-self: start;
 }
-.carousel__open:hover .carousel__zoom,
-.carousel__open:focus-visible .carousel__zoom { opacity: 1; transform: none; }
-
-/* Arrows — they ride the track's own edges, above the fade masks (z-index 2),
-   so the control sits exactly where the content is cut off. One press advances
-   one shot. Present at every width: the old pair lived in the heading row and
-   was display:none under 768px, which left touch users no visible control. */
-.carousel__arrow {
+.tile--screen .shot { --shot-w: 82cqw; margin: 0; }
+.tile--none .shot { --shot-w: 100cqw; border: 0; border-radius: 0; height: 100%; aspect-ratio: auto; }
+.tile--none { border: 1px solid var(--border); }
+/* A three-screen gallery: the last one takes the place of two. */
+.tile--wide { grid-column: span 2; aspect-ratio: auto; align-self: stretch; padding-block: 24px; }
+.tile--wide .shot { --shot-w: 40cqw; }
+.tile--screen img { transition: transform .4s var(--ease); }
+@media (hover: hover) { .tile--none:hover img { transform: scale(1.02); } }
+.tile__more {
   position: absolute;
-  top: 50%;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  width: 50px;
-  height: 50px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  /* Slightly translucent so the shot reads through the button rather than the
-     button punching a hole in the track; opaque fallback first. */
-  background: var(--card);
-  background: color-mix(in srgb, var(--card) 84%, transparent);
-  color: var(--ink);
-  cursor: pointer;
-  box-shadow: var(--shadow-card);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
-  transform: translateY(-50%);
-  transition: background .2s, color .2s, border-color .2s, opacity .25s var(--ease), box-shadow .2s;
+  inset: auto 12px 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--panel-ink);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
 }
-/* Parked in the arrow lane, clear of the shots rather than on top of them. */
-.carousel__arrow--prev { left: 0; }
-.carousel__arrow--next { right: 0; }
-.carousel__arrow:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-.carousel__arrow:active { box-shadow: none; }
-.carousel__arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-/* Dimmed rather than removed — a vanishing control reads as a missing one. */
-.carousel__arrow.is-disabled {
-  opacity: .3;
-  cursor: default;
-  pointer-events: none;
-  box-shadow: none;
-}
-/* Everything fits: the controls have nothing to do. */
-.carousel.is-static .carousel__arrow,
-.carousel__arrow.is-locked { display: none; }
+.tile--screen:hover .tile__more { background: var(--accent); color: var(--accent-ink); }
 
-/* Fallback — Swiper never loaded. The wrapper becomes a scroll-snap strip so
-   every screen is still reachable; the controls it would have driven go away. */
-.carousel.is-native .swiper {
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
+/* Every screen, on the home page's slider (.work-rail, initWorkRail) */
+.screens { padding-bottom: clamp(56px, 7vw, 96px); }
+.screens__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.screens__head h2 { font-size: clamp(1.6rem, 2.8vw, 2.2rem); }
+.screens .work-rail { --shrink: .2; --gap: 4px; }
+.screen-slide {
+  --shot-w: clamp(264px, 24vw, 330px);
+  grid-area: 1 / 1;
+  justify-self: center;
+  width: var(--shot-w);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  will-change: transform;
+  touch-action: pan-y;
 }
-/* Swiper's stylesheet ships from the same CDN as its script, so a block there
-   takes both — the flex row the wrapper relies on is restated here rather than
-   inherited, otherwise the fallback stacks the shots vertically. */
-.carousel.is-native .swiper-wrapper {
+.screen-slide__link { display: block; color: inherit; text-decoration: none; }
+.screen-slide .shot { margin: 0; }
+.screen-slide .project-card__glare { display: none; }
+
+/* Contact strip */
+.case-cta__inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
+  justify-content: space-between;
+  gap: 24px 48px;
+  padding-block: clamp(30px, 4vw, 46px);
+  border-block: 1px solid var(--border-strong);
 }
-.carousel.is-native .swiper-slide { flex: none; scroll-snap-align: start; }
-.carousel.is-native .carousel__arrow { display: none; }
+.case-cta h2 { font-size: clamp(1.6rem, 2.8vw, 2.2rem); }
+.case-cta p { margin-top: 8px; color: var(--muted); }
+.case-cta__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* Three more projects, on the projects-page cards */
+.more { padding-block: clamp(56px, 7vw, 96px); }
+.more h2 { font-size: clamp(1.6rem, 2.8vw, 2.2rem); margin-bottom: 24px; }
+.more__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 
 /* ---------- Lightbox (GLightbox) ----------
    The library ships its own shell; these are the brand corrections. */
@@ -2009,6 +1925,12 @@ html[data-theme="dark"] .project-card__glare {
   text-align: center;
   color: rgb(255 255 255 / .72);
 }
+/* On phones the caption lies over the screenshot, so it needs its own ground. */
+.glightbox-mobile .glightbox-container .gslide-description {
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  background: rgb(0 0 0 / .94);
+}
+.glightbox-mobile .glightbox-container .gslide-desc { color: #fff; }
 .gbtn.focused { outline: 2px solid var(--accent); }
 
 .shot {
@@ -2026,12 +1948,8 @@ html[data-theme="dark"] .project-card__glare {
   overflow: hidden;
 }
 
-/* Raw — no chrome at all. The card takes the assets' own ratio, measured once
-   in JS off the first decoded shot and published as --shot-ar (the fallback is
-   a 6.7" phone, which is what every gallery in the config ships). Letting each
-   <img> size its own figure instead made the slide width depend on decode: a
-   lazy image parked in the horizontal overflow never intersects the viewport,
-   so it stayed 0x0 and collapsed the track under Swiper's measurement. */
+/* Raw — no chrome at all. The card takes the assets' own ratio, and its
+   tile is given that ratio in JS once the image has decoded. */
 .shot--raw {
   width: var(--shot-w);
   height: auto;
@@ -2091,33 +2009,6 @@ html[data-theme="dark"] .project-card__glare {
 .device__btn--down   { left: calc(var(--shot-w) * -.008); top: 33.5%; height: 8%; }
 .device__btn--power  { right: calc(var(--shot-w) * -.008); top: 26%;  height: 12%; }
 
-/* Prev / next pager */
-.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.pager a {
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: 24px 26px;
-  text-decoration: none;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  transition: transform .2s var(--ease), border-color .2s, box-shadow .2s;
-}
-.pager a:hover { transform: translateY(-3px); border-color: var(--border-strong); box-shadow: var(--shadow-card); }
-.pager__label {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--faint);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.pager__name { font-family: var(--font-display); font-weight: 500; font-size: 20px; letter-spacing: -.01em; }
-.pager a.pager--next { text-align: right; align-items: flex-end; }
-
 /* Not found */
 .notfound { padding: clamp(80px, 14vw, 160px) 0; text-align: center; }
 .notfound h1 { font-size: clamp(2rem, 5vw, 3rem); margin-bottom: 16px; }
@@ -2139,6 +2030,7 @@ html.js .reveal.in {
   .hero__visual { max-width: 580px; margin-inline: auto; width: 100%; }
 
   .about-grid { grid-template-columns: 1fr; }
+  .tile--list > div { padding-block: 12px; }
   .case-hero {
     grid-template-columns: 1fr;
     grid-template-areas: "head" "shot" "body";
@@ -2176,23 +2068,26 @@ html.js .reveal.in {
   .stat__label { margin-top: 8px; font-size: 11px; letter-spacing: .08em; }
 
   .process-grid { grid-template-columns: 1fr; gap: 30px; }
-  .features-grid { grid-template-columns: 1fr; gap: 0; }
   .cap-grid { grid-template-columns: 1fr; }
   .cap-card p { display: block; -webkit-line-clamp: unset; overflow: visible; }
   .tst-rail > .tst-card { flex-basis: min(88%, 360px); }
   .projects-grid { grid-template-columns: 1fr; }
   .project-card--row { grid-template-columns: 1fr; gap: 20px; }
-  .pager { grid-template-columns: 1fr; }
 
-  /* Stacked, the shot has the full column and no text beside it to match, so
-     the 340px floor only forces a crop — the asset's own ratio is the better
-     height. The cap keeps a portrait screenshot from filling the whole screen
-     before the description is reached. */
-  .case-shot__frame { min-height: 0; max-height: min(68vh, 560px); }
+  /* Stacked, the asset's own ratio is the height; the cap keeps a portrait
+     screenshot from filling the screen before the description is reached. */
+  .case-shot__frame { max-height: min(68vh, 560px); }
+
+  .glance__grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile--pitch, .tile--pair, .tile--list { grid-column: 1 / -1; grid-row: auto; }
+  .more__grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 479px) {
   .container { width: min(1120px, 100% - 32px); }
+  .tile--pair { grid-template-columns: 1fr; }
+  .case-cta__actions { width: 100%; }
+  .case-cta__actions .btn { flex: 1 1 140px; }
   .traction__item { padding-right: 18px; min-width: 118px; }
   .traction__item + .traction__item { padding-left: 18px; }
   .hero__cta { flex-direction: column; align-items: stretch; }
@@ -2200,27 +2095,4 @@ html.js .reveal.in {
   .hero__text-link { text-align: center; }
   .cta-panel > .btn { width: min(100%, 320px); }
   .cta-links .btn { flex: 1 1 132px; max-width: 156px; }
-}
-
-/* ---------- Carousel responsive ---------- */
-@media (max-width: 1023px) {
-  /* Below this the arrow lanes cost more than they are worth: they push the
-     band past the available width, and the cropped slice — the first thing the
-     width clamp eats — collapses to a few pixels. The arrows overlay the track
-     edges instead, which hands those 148px back to the shots. */
-  .carousel { --lane: 0px; --shot-w: clamp(180px, 20vw, 244px); }
-  .carousel__arrow--prev { left: 4px; }
-  .carousel__arrow--next { right: 4px; }
-}
-
-@media (max-width: 767px) {
-  /* A phone is too narrow to hold five slides without shrinking the shots to
-     nothing, so this range runs three: centre plus one cropped neighbour each
-     side. The shot is kept wide enough to stay on that side of the line —
-     sized to land near five slides instead, the band would pass through the
-     5-to-3 crossover around 700-760px, where the cropped slice is zero by
-     definition. Arrows shrink to match. */
-  .carousel { --shot-w: min(240px, 54vw); --gap: 16px; }
-  .carousel__frame { width: min(100% - 32px, calc(var(--track) + 2 * var(--lane))); }
-  .carousel__arrow { width: 42px; height: 42px; }
 }
